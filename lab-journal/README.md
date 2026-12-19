@@ -146,6 +146,16 @@ Malcolm, and makes a signing pipeline the only way an image gets in.
 | 2026-10-31 | [Kubernetes controls under GitOps, alerted on in the SIEM, and the Falco alerts that overwrote each other](2026-10-31-k8s-gitops-audit-falco.md) | 7, 3, 5, 6 | 1.0 h |
 | 2026-11-02 to 03 | [The cluster runs only what the pipeline signed, and `kubectl exec` never reached the audit log](2026-11-03-k8s-supply-chain-pipeline.md) | 8, 3, 7, 6, 5 | 1.0 h |
 
+### Squawk, the scanner, tested before a release
+
+The scanner used for the lab's assessments, reviewed against a written
+scorecard, run by hand as on an engagement with Malcolm counting the
+traffic, reviewed a second time, and released as 0.15.0.
+
+| Date | Entry | CISSP domains | Time |
+| --- | --- | --- | --- |
+| 2026-12-15 to 19 | [Squawk 0.15.0: a field run, two code reviews, and the ways a scanner could say "clean" when it was not](2026-12-19-squawk-0-15-0.md) | 8, 6, 3, 1, 7 | 5.0 h |
+
 ### Next: the controls, measured
 
 Each control is a setting that can be turned on and off, measured before and
