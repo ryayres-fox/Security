@@ -32,6 +32,7 @@ flat list, grouped by what you're trying to do.
 - [`agentic-skills-top-10.md`](agentic-skills-top-10.md) — the OWASP Agentic Skills Top 10 (AST10) mapped to this repo's AI-security controls
 - [`ai-baselines-across-sessions.md`](ai-baselines-across-sessions.md) — the gap the OWASP AI lists skip: making a guardrail *stay enforced* on every session, including a brand-new one
 - [`federal-hacs/`](federal-hacs/) — GSA HACS / federal-compliance study set (cheat sheet, study guide, flashcards)
+- [`study/`](study/) — the study lane: answering a technical question one level down, then one guide per mechanism
 
 ## Generated — do not hand-edit
 
