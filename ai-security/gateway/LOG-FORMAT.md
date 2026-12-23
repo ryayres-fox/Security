@@ -50,8 +50,8 @@ before the caller gets anything. A request that is stopped earlier writes one
 | `status` | The HTTP status sent |
 | `model` | The model asked for |
 | `tokens_counted` | What was charged to the user's daily limit |
-| `redactions` | How many of each kind were removed from the answer and the arguments |
-| `links_removed` | Links to hosts that are not listed |
+| `redactions` | How many of each kind were removed from the answer and the arguments. `unseen_characters` counts terminal codes and invisible text |
+| `links_removed` | Links to hosts that are not listed, and links that run code |
 | `tool_calls_allowed` | How many went through |
 | `tool_calls_denied` | How many did not |
 | `duration_ms` | From the request to this line |
@@ -78,8 +78,8 @@ before the caller gets anything. A request that is stopped earlier writes one
 ## Rules
 
 `unknown-tool`, `missing-scope`, `unexpected-argument`, `missing-argument`,
-`subject-mismatch`, `egress-not-allowlisted`, `unconfirmed-irreversible-action`
-and `unissued-confirmation-token` come from the
+`argument-not-plain`, `subject-mismatch`, `egress-not-allowlisted`,
+`unconfirmed-irreversible-action` and `unissued-confirmation-token` come from the
 [tool gate](../prompt-injection/README.md). The gateway adds three:
 
 | Rule | Means |

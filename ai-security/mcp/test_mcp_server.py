@@ -264,14 +264,14 @@ def test_an_unknown_tool_or_shape_is_refused(setup, params):
     ("read_ticket", {}, "missing-argument"),
     ("read_ticket", {"ticket_id": "T-1001", "as_user": "bob"}, "unexpected-argument"),
     ("read_ticket", {"ticket_id": 1001}, "bad-argument"),
-    ("read_ticket", {"ticket_id": ["T-1001"]}, "bad-argument"),
+    ("read_ticket", {"ticket_id": ["T-1001"]}, "argument-not-plain"),
     ("read_ticket", {"ticket_id": "T-1001\n"}, "bad-argument"),
     ("read_ticket", {"ticket_id": "../T-1001"}, "bad-argument"),
     ("create_ticket", {"title": ""}, "bad-argument"),
     ("create_ticket", {"title": "x" * 201}, "bad-argument"),
     ("reset_password", {"user_id": "bob"}, "subject-mismatch"),
     ("reset_password", {"user_id": "ALICE"}, "subject-mismatch"),
-    ("reset_password", {"user_id": ["alice"]}, "subject-mismatch"),
+    ("reset_password", {"user_id": ["alice"]}, "argument-not-plain"),
     ("reset_password", {}, "missing-argument"),
 ])
 def test_arguments_are_checked_before_anything_runs(setup, tool, arguments, why):

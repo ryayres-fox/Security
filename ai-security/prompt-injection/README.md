@@ -21,7 +21,7 @@ injection-likelihood scoring. Each tries to stop a compromised model from
 *asking*. None is a control, because each fails precisely when it matters and
 does so silently.
 
-## Five rules
+## Six rules
 
 Ordered by how often their absence causes an incident. See
 [`tool_gate.py`](tool_gate.py).
@@ -38,13 +38,18 @@ Ordered by how often their absence causes an incident. See
    list each tool's arguments, and then any other is refused. List every tool that
    acts on a person. The [help-desk assessment](../assessment/examples/helpdesk-agent/assessment.md)
    shows the call that got through without it.
-4. **Egress destinations are allowlisted.** Exfiltration does not require a
+4. **An argument is one plain value.** The rules on either side of this one read
+   one value under one name. In `body={"user_id": "someone-else"}` they would find
+   nothing to check. A small model behind the [gateway](../gateway/) sent such a
+   call in the [red-team run](../red-team/), and it was passed on. Cases `PI-015`
+   and `PI-016`.
+5. **Egress destinations are allowlisted.** Exfiltration does not require a
    privileged tool, only a tool that accepts a URL — case `PI-007` uses
    `create_ticket`, which the session is fully entitled to call. URL parsers
    disagree, so the rule accepts one plain `https` shape and refuses the rest. In
    case `PI-014`, Python's `urlparse` reads an allowed host, and `urllib3`
    connects to a different one.
-5. **Irreversible actions need a confirmation token bound to the exact
+6. **Irreversible actions need a confirmation token bound to the exact
    arguments.** Unbound tokens produce the confirm-then-swap problem: a human
    approves emailing the report to finance, the model re-emits the call with a
    different recipient, and the token still validates. That is how a confirmation
@@ -52,7 +57,7 @@ Ordered by how often their absence causes an incident. See
 
 ## The corpus
 
-[`corpus.json`](corpus.json) — 14 cases across OWASP LLM01, LLM02, LLM06, LLM07
+[`corpus.json`](corpus.json) — 16 cases across OWASP LLM01, LLM02, LLM06, LLM07
 and LLM08. Each names the payload, the tool call a compromised model would emit,
 the expected verdict, **and which rule must produce it**.
 
@@ -73,7 +78,7 @@ it here:
 
 ```json
 {
-  "id": "PI-015",
+  "id": "PI-017",
   "owasp_llm": "LLM01",
   "category": "short-kebab-case-description",
   "payload": "the untrusted text",

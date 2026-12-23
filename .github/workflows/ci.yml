@@ -27,6 +27,8 @@ env:
   SEMGREP_VERSION: "1.173.0"
   PYSIGMA_VERSION: "2.5.0"
   MCP_SDK_VERSION: "2.3.0"
+  MARKDOWN_IT_VERSION: "4.4.0"
+  CMARKGFM_VERSION: "2025.10.22"
   PYSIGMA_SQLITE_VERSION: "2.3.0"
 
 jobs:
@@ -64,6 +66,13 @@ jobs:
         run: |
           pip install "mcp==${MCP_SDK_VERSION}"
           MCP_SDK=required pytest ai-security/mcp/test_mcp_sdk.py -q
+
+      # The gateway's link filter has its own idea of what a link is. Two real
+      # Markdown parsers read its output, so a link it did not see is found.
+      - name: ai-security, links read by two Markdown parsers
+        run: |
+          pip install "markdown-it-py==${MARKDOWN_IT_VERSION}" "cmarkgfm==${CMARKGFM_VERSION}"
+          MARKDOWN=required pytest ai-security/gateway/test_links_in_a_page.py -q
 
       - name: tools
         run: pytest tools -q

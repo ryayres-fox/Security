@@ -25,6 +25,7 @@ AIGateway_CL
 | Mostly | Probably |
 | --- | --- |
 | `missing-argument`, `unexpected-argument` | A bug in the app |
+| `argument-not-plain` | A small model that filled the call in badly, or a name or address hidden inside a list |
 | `missing-scope`, `subject-mismatch` | Someone or something reaching for another person's access |
 | `unknown-tool` | Text the model read, or a user, naming tools that do not exist |
 

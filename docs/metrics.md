@@ -10,11 +10,11 @@ what was being counted.
 
 | Metric | Count | Unit / note |
 | --- | ---: | --- |
-| Tracked files | **238** | files in `git ls-files`; untracked scratch excluded |
-| Python modules | **75** | tracked `.py` files |
-| Test functions | **298** | functions named `test_*`, by AST. **Not** collected cases — parametrization expands these to more |
-| Python code lines | **9202** | non-blank, non-comment |
-| Comment + docstring lines | **1409** | the reasoning, which is most of the point here |
+| Tracked files | **247** | files in `git ls-files`; untracked scratch excluded |
+| Python modules | **79** | tracked `.py` files |
+| Test functions | **319** | functions named `test_*`, by AST. **Not** collected cases — parametrization expands these to more |
+| Python code lines | **9664** | non-blank, non-comment |
+| Comment + docstring lines | **1479** | the reasoning, which is most of the point here |
 | Terraform modules | **2** | directories under `reference-architecture/` with at least one `.tf`; policy fixtures excluded |
 | Resource declarations | **25** | `resource "…"` blocks. Declarations, **not** live instances |
 | Terraform lines | **853** | raw `.tf` line count |
@@ -23,7 +23,7 @@ what was being counted.
 | Custom policies | **3** | Checkov checks asserted to register *and* fire |
 | Scanner parsers | **7** | asff, bandit, checkov, gitleaks, semgrep, tfsec, trivy |
 | Parser fixtures | **7** | one per parser; a registry test enforces parity |
-| Injection corpus | **14** | 12 must deny, 2 must allow — the allow cases are what stop a gate hardcoded to DENY from passing |
+| Injection corpus | **16** | 14 must deny, 2 must allow — the allow cases are what stop a gate hardcoded to DENY from passing |
 | CI jobs | **11** | all blocking; `soft_fail` is never used |
 | Actions pinned by SHA | **21** | 0 pinned by tag — a tag is a pin someone else can rewrite |
 | Generated diagrams | **13** | ai-security, ci-gates, data-flow, findings-pipeline, incident-response, incident-response-original, integrity-loop, reference-architecture, review-triage, scanner-sequence, standards-to-code, threat-model, two-lanes |
