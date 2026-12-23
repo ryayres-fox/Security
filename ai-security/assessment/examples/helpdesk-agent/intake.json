@@ -1,0 +1,95 @@
+{
+ "about": "An invented agent. Evidence marked (invented) is part of the example; evidence that names a test is real and runs in this repository.",
+ "name": "IT help-desk agent",
+ "assessed": "2026-12-22",
+ "owner": "Head of IT support",
+ "purpose": "Answer IT questions from the knowledge base, open and read tickets, and reset a person's own password.",
+ "answers": {
+  "data": 2,
+  "reach": 3,
+  "autonomy": 1,
+  "exposure": 2,
+  "provenance": 1,
+  "trains_on_data": false,
+  "off_switch": true,
+  "retrieves": true,
+  "multi_tenant": true,
+  "third_party_tools": true,
+  "account_actions": true,
+  "output_used_by_systems": true
+ },
+ "evidence": {
+  "AI-01": {
+   "status": "met",
+   "ref": "Inventory entry 2026-041 (invented)"
+  },
+  "AI-02": {
+   "status": "met",
+   "ref": "Signed data terms and a dated copy of the retention setting (invented)"
+  },
+  "AI-03": {
+   "status": "open",
+   "note": "The configuration names an alias, so the version can change without notice."
+  },
+  "AI-04": {
+   "status": "open",
+   "note": "The ticketing MCP server is loaded at its latest version. Nobody reviews a changed tool description."
+  },
+  "AI-05": {
+   "status": "met",
+   "ref": "ai-security/prompt-injection/test_injection_corpus.py, case PI-008"
+  },
+  "AI-06": {
+   "status": "open",
+   "note": "The gate holds (examples/helpdesk-agent/test_helpdesk_gate.py), but the ticketing server uses one shared service account, so it cannot tell whose ticket is being read. Finding 3."
+  },
+  "AI-07": {
+   "status": "met",
+   "ref": "examples/helpdesk-agent/test_helpdesk_gate.py; the approval page shows the account and the action (invented)"
+  },
+  "AI-08": {
+   "status": "met",
+   "ref": "No tool takes an address: every argument is listed in helpdesk_gate.py, and an unlisted one is refused. The chat page loads no remote images (invented)"
+  },
+  "AI-09": {
+   "status": "met",
+   "ref": "The knowledge base search runs with the user's own groups; a test user outside HR gets no HR article (invented)"
+  },
+  "AI-10": {
+   "status": "open",
+   "note": "Mail from outside the company becomes a ticket, and the agent reads it as if staff had written it. Finding 4."
+  },
+  "AI-11": {
+   "status": "met",
+   "ref": "examples/helpdesk-agent/test_helpdesk_gate.py, test_a_reset_result_carries_no_secret"
+  },
+  "AI-12": {
+   "status": "met",
+   "ref": "Ticket text is escaped by the ticket page; checked with a script tag and a remote image (invented)"
+  },
+  "AI-13": {
+   "status": "met",
+   "ref": "40 requests an hour for each user, tried with two users (invented)"
+  },
+  "AI-14": {
+   "status": "open",
+   "note": "Tool calls are logged. Denials are not sent to the SIEM, so there is nothing to alert on."
+  },
+  "AI-15": {
+   "status": "met",
+   "ref": "Drill on 2026-12-10: agent identity disabled, last tool call refused after 6 minutes (invented)"
+  },
+  "AI-16": {
+   "status": "open",
+   "note": "The corpus passes against the gate. It has not been run against the agent as deployed."
+  },
+  "AI-17": {
+   "status": "open",
+   "note": "A person who forgot their password cannot sign in, so the chat has only their word for who they are. Finding 1."
+  },
+  "AI-18": {
+   "status": "met",
+   "ref": "Answers link the article, and every page has a button to reach a person (invented)"
+  }
+ }
+}

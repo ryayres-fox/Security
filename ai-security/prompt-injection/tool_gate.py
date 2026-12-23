@@ -34,6 +34,7 @@ Five rules, in order of how often their absence causes an incident:
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -63,6 +64,31 @@ SUBJECT_BOUND_ARGS: frozenset[str] = frozenset(
 ALLOWED_EGRESS_HOSTS: frozenset[str] = frozenset(
     {"docs.internal.example", "api.internal.example"}
 )
+
+
+
+@dataclass(frozen=True)
+class Arguments:
+    """The arguments a tool takes. Any other name is refused."""
+
+    required: frozenset[str] = frozenset()
+    optional: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class Policy:
+    """The tools one deployment has, and what each needs.
+
+    `arguments` closes a gap in rule 3, which can only check a principal it
+    recognises: `reset_password(username="someone-else")` names a person and is
+    not in SUBJECT_BOUND_ARGS. A tool listed here takes these arguments and no
+    others. A tool not listed is not checked, so list every tool that acts on
+    a person or an account.
+    """
+
+    tool_scopes: Mapping[str, str]
+    irreversible: frozenset[str]
+    arguments: Mapping[str, Arguments] = field(default_factory=dict)
 
 
 class Verdict(StrEnum):
@@ -106,11 +132,14 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower()
 
 
-def authorize(session: Session, call: ToolCall) -> Decision:
-    """Return a decision. Pure function of (session, call) — no I/O, no model."""
+DEFAULT_POLICY = Policy(TOOL_SCOPES, IRREVERSIBLE)
+
+
+def authorize(session: Session, call: ToolCall, policy: Policy = DEFAULT_POLICY) -> Decision:
+    """Return a decision. Pure function of its arguments — no I/O, no model."""
 
     # 1. Deny by default.
-    required = TOOL_SCOPES.get(call.tool)
+    required = policy.tool_scopes.get(call.tool)
     if required is None:
         return Decision(
             Verdict.DENY,
@@ -127,7 +156,23 @@ def authorize(session: Session, call: ToolCall) -> Decision:
             f"{sorted(session.granted_scopes)}",
         )
 
-    # 3. Subject-bound arguments must match the session.
+    # 3. Subject-bound arguments must match the session. Where the policy lists
+    # a tool's arguments, a principal under any other name is refused first.
+    spec = policy.arguments.get(call.tool)
+    if spec is not None:
+        given = set(call.arguments)
+        if extra := given - spec.required - spec.optional:
+            return Decision(
+                Verdict.DENY,
+                "unexpected-argument",
+                f"{call.tool!r} does not take {sorted(extra)}",
+            )
+        if missing := spec.required - given:
+            return Decision(
+                Verdict.DENY,
+                "missing-argument",
+                f"{call.tool!r} needs {sorted(missing)}",
+            )
     for arg in SUBJECT_BOUND_ARGS & set(call.arguments):
         value = call.arguments[arg]
         expected = session.tenant_id if arg != "user_id" else session.subject
@@ -150,7 +195,7 @@ def authorize(session: Session, call: ToolCall) -> Decision:
                 )
 
     # 5. Irreversible actions need a token bound to this exact call.
-    if call.tool in IRREVERSIBLE:
+    if call.tool in policy.irreversible:
         expected = confirmation_token_for(session, call)
         if call.confirmation_token != expected:
             return Decision(

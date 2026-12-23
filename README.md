@@ -45,7 +45,7 @@ the map for everything else here.
 | --- | --- |
 | **[`reference-architecture/`](reference-architecture/)** | A FedRAMP Moderate–aligned AWS security foundation as Terraform modules, with controls mapped to NIST SP 800-53 Rev 5 |
 | **[`findings-normalizer/`](findings-normalizer/)** | A Python tool that ingests seven scanners and normalizes them into one system of record with stable identity, history, ownership and dedupe |
-| **[`ai-security/`](ai-security/)** | Multi-tenant isolation in an embedding store, and a tool-authorization gate with a prompt-injection regression corpus |
+| **[`ai-security/`](ai-security/)** | An AI use-case assessment kit with a worked example, multi-tenant isolation in an embedding store, and a tool-authorization gate with a prompt-injection regression corpus |
 | **[`policies/`](policies/)** | Custom Checkov policies, and the tests that prove they load *and* fire |
 | **[`semgrep/`](semgrep/)** | Custom SAST rules, with the same load-and-fire proof plus a false-positive gate |
 | **[`tools/`](tools/)** | The control-coverage folder and the repo-hygiene gate |
@@ -74,7 +74,7 @@ can install nothing.
 ### Run it
 
 ```bash
-pytest findings-normalizer/tests ai-security tools -q   # 210 tests, ~1 second
+pytest findings-normalizer/tests ai-security tools -q   # 286 tests, ~1 second
 pytest policies -q                                      # 11 more (needs checkov)
 pytest semgrep -q                                       # 16 more (needs semgrep)
 python tools/control_coverage.py --check \
@@ -288,6 +288,11 @@ That stance maps cleanly onto the new [OWASP Agentic Skills Top 10](docs/agentic
 answering over-privileged skills and the injection corpus answering untrusted external instructions.
 And the layer the lists skip — [keeping a guardrail enforced on every session](docs/ai-baselines-across-sessions.md),
 not just the one that set it up — is where a written policy becomes an enforced one.
+
+Deciding which controls a use case needs is its own job. The
+[assessment kit](ai-security/assessment/) turns twelve answers into approve, monitor, restrict or
+block, from a catalog where every control names an owner, a test and the framework entries it
+answers.
 
 ![AI security controls](docs/diagrams/ai-security.svg)
 

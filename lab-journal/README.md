@@ -156,6 +156,15 @@ traffic, reviewed a second time, and released as 0.15.0.
 | --- | --- | --- | --- |
 | 2026-12-15 to 19 | [Squawk 0.15.0: a field run, two code reviews, and the ways a scanner could say "clean" when it was not](2026-12-19-squawk-0-15-0.md) | 8, 6, 3, 1, 7 | 5.0 h |
 
+### AI security: which systems may run, and with what
+
+The two AI controls in [`ai-security/`](../ai-security/), and the program
+that decides where they are needed.
+
+| Date | Entry | CISSP domains | Time |
+| --- | --- | --- | --- |
+| 2026-12-22 | [Deciding whether an AI system may run, and a password reset the gate let through](2026-12-22-ai-use-case-assessment.md) | 1, 5, 6, 8 | 1.0 h |
+
 ### Next: the controls, measured
 
 Each control is a setting that can be turned on and off, measured before and

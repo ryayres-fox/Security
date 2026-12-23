@@ -1,0 +1,21 @@
+{
+ "about": "An invented case of shadow AI: a tool found in use before anyone asked.",
+ "name": "Meeting note-taker found in use",
+ "assessed": "2026-12-22",
+ "owner": "",
+ "purpose": "Joins calls, records them and mails a summary. Found in the sign-in logs of 14 people.",
+ "answers": {
+  "data": 2,
+  "reach": 1,
+  "autonomy": 2,
+  "exposure": 2,
+  "provenance": 3,
+  "trains_on_data": "unknown",
+  "off_switch": "unknown",
+  "retrieves": false,
+  "multi_tenant": "unknown",
+  "third_party_tools": false,
+  "account_actions": false,
+  "output_used_by_systems": false
+ }
+}
