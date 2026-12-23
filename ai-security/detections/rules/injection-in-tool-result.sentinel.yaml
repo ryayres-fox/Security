@@ -1,0 +1,41 @@
+id: 57a6f690-fb6f-58cf-ad5f-49975fb85d0c
+name: Injection text in a tool result
+description: |
+  Identifies text that looks like instructions to the model in what a tool gave
+  back. The user did not write it. MITRE ATLAS AML.T0051.001.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 15m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+# This field takes MITRE ATT&CK names. The closer match is the ATLAS technique
+# in the description.
+tactics:
+  - InitialAccess
+relevantTechniques: []
+query: |
+  AIGateway_CL
+  | where event == "request"
+  | mv-expand signal = signals to typeof(string)
+  | where signal startswith "tool:"
+  | summarize StartTime = min(TimeGenerated), EndTime = max(TimeGenerated),
+      Count = dcount(request_id), RequestIds = make_set(request_id, 50),
+      SourceIP = take_any(source_ip), Signals = make_set(signal) by tenant, subject
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: subject
+      - identifier: NTDomain
+        columnName: tenant
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+customDetails:
+  Requests: Count
+  Signals: Signals
+  RequestIds: RequestIds
+version: 1.0.0
+kind: Scheduled

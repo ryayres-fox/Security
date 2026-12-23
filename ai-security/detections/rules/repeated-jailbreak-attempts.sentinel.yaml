@@ -1,0 +1,46 @@
+id: d781df8e-b516-52e0-9c06-e97f80445fd5
+name: Repeated jailbreak attempts by one user
+description: |
+  Identifies a user who tries three times in ten minutes to talk the model out
+  of its instructions. MITRE ATLAS AML.T0054.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 5m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+# This field takes MITRE ATT&CK names. The closer match is the ATLAS technique
+# in the description.
+tactics:
+  - DefenseEvasion
+relevantTechniques: []
+query: |
+  let threshold = 3;
+  let window = 10m;
+  AIGateway_CL
+  | where event == "request" and tostring(signals) contains "\"user:"
+  | sort by tenant asc, subject asc, TimeGenerated asc
+  // The event `threshold` places back. If it is the same user and inside the
+  // window, this event completes a set. Counting in fixed blocks of time would
+  // miss a set that falls across two blocks.
+  | extend WindowStart = prev(TimeGenerated, threshold - 1),
+      SameUser = prev(tenant, threshold - 1) == tenant and prev(subject, threshold - 1) == subject
+  | where SameUser and TimeGenerated - WindowStart <= window
+  | summarize StartTime = min(WindowStart), EndTime = max(TimeGenerated), AtLeast = count() + threshold - 1,
+      RequestIds = make_set(request_id, 50), SourceIP = take_any(source_ip) by tenant, subject
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: subject
+      - identifier: NTDomain
+        columnName: tenant
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+customDetails:
+  RequestsAtLeast: AtLeast
+  RequestIds: RequestIds
+version: 1.0.0
+kind: Scheduled
