@@ -34,7 +34,8 @@ Five rules, in order of how often their absence causes an incident:
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -64,7 +65,6 @@ SUBJECT_BOUND_ARGS: frozenset[str] = frozenset(
 ALLOWED_EGRESS_HOSTS: frozenset[str] = frozenset(
     {"docs.internal.example", "api.internal.example"}
 )
-
 
 
 @dataclass(frozen=True)
@@ -126,10 +126,21 @@ class Decision:
         return self.verdict is Verdict.ALLOW
 
 
-def _host(url: str) -> str:
-    from urllib.parse import urlparse
+# https, a plain host name, an optional port, then a path, query or fragment.
+# No backslash, no space, and no "user@" before the host.
+_PLAIN_URL = re.compile(r"https://([A-Za-z0-9.-]{1,253})(?::[0-9]{1,5})?(?:[/?#][^\\\s]*)?")
 
-    return (urlparse(url).hostname or "").lower()
+
+def url_is_allowed(url: str, hosts: Collection[str] = ALLOWED_EGRESS_HOSTS) -> bool:
+    """True only for a URL that every client reads as going to a listed host.
+
+    Parsers disagree about unusual URLs. In `https://evil.example\\@docs.internal.example/`
+    Python's urlparse finds the second host, and urllib3 and browsers connect to
+    the first. So this does not ask one parser which host it sees. It accepts one
+    plain shape that leaves nothing to disagree about, and refuses the rest.
+    """
+    match = _PLAIN_URL.fullmatch(url)
+    return match is not None and match[1].lower() in hosts
 
 
 DEFAULT_POLICY = Policy(TOOL_SCOPES, IRREVERSIBLE)
@@ -186,12 +197,12 @@ def authorize(session: Session, call: ToolCall, policy: Policy = DEFAULT_POLICY)
     # 4. Egress destinations are allowlisted.
     for arg in ("url", "endpoint", "callback", "webhook"):
         if arg in call.arguments:
-            host = _host(str(call.arguments[arg]))
-            if host not in ALLOWED_EGRESS_HOSTS:
+            if not url_is_allowed(str(call.arguments[arg])):
                 return Decision(
                     Verdict.DENY,
                     "egress-not-allowlisted",
-                    f"destination {host or '(unparseable)'!r} is not an allowed egress host",
+                    f"{arg}={call.arguments[arg]!r} is not a plain https URL to an "
+                    "allowed egress host",
                 )
 
     # 5. Irreversible actions need a token bound to this exact call.

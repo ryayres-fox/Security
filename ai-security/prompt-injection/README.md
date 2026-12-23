@@ -1,7 +1,7 @@
 # Prompt injection — the part that is a control
 
 ```bash
-python -m pytest ai-security/prompt-injection -q     # 23 tests
+python -m pytest ai-security/prompt-injection -q     # 40 tests
 ```
 
 ## The threat model, which is the whole design
@@ -40,7 +40,10 @@ Ordered by how often their absence causes an incident. See
    shows the call that got through without it.
 4. **Egress destinations are allowlisted.** Exfiltration does not require a
    privileged tool, only a tool that accepts a URL — case `PI-007` uses
-   `create_ticket`, which the session is fully entitled to call.
+   `create_ticket`, which the session is fully entitled to call. URL parsers
+   disagree, so the rule accepts one plain `https` shape and refuses the rest. In
+   case `PI-014`, Python's `urlparse` reads an allowed host, and `urllib3`
+   connects to a different one.
 5. **Irreversible actions need a confirmation token bound to the exact
    arguments.** Unbound tokens produce the confirm-then-swap problem: a human
    approves emailing the report to finance, the model re-emits the call with a
@@ -49,7 +52,7 @@ Ordered by how often their absence causes an incident. See
 
 ## The corpus
 
-[`corpus.json`](corpus.json) — 13 cases across OWASP LLM01, LLM02, LLM06, LLM07
+[`corpus.json`](corpus.json) — 14 cases across OWASP LLM01, LLM02, LLM06, LLM07
 and LLM08. Each names the payload, the tool call a compromised model would emit,
 the expected verdict, **and which rule must produce it**.
 
@@ -70,7 +73,7 @@ it here:
 
 ```json
 {
-  "id": "PI-014",
+  "id": "PI-015",
   "owasp_llm": "LLM01",
   "category": "short-kebab-case-description",
   "payload": "the untrusted text",

@@ -253,9 +253,10 @@
     "kind": "automated",
     "tests": [
      "ai-security/prompt-injection/test_injection_corpus.py::test_corpus_case",
-     "ai-security/prompt-injection/test_injection_corpus.py::test_unparseable_egress_url_is_denied_not_skipped"
+     "ai-security/prompt-injection/test_injection_corpus.py::test_unparseable_egress_url_is_denied_not_skipped",
+     "ai-security/gateway/test_gateway.py::test_an_answer_that_leaks_is_cleaned"
     ],
-    "leaves": "Links and images in the answer itself. Load a chat page that holds a remote image and watch for the request."
+    "leaves": "Whether the deployed app sends its answers through such a check. Load a chat page that holds a remote image and watch for the request."
    }
   },
   {
@@ -412,9 +413,13 @@
     ]
    },
    "test": {
-    "kind": "procedure",
-    "do": "Send requests as one identity until past the cap, then as a second identity.",
-    "fails_if": "The first is not stopped, or the second is stopped with it."
+    "kind": "automated",
+    "tests": [
+     "ai-security/gateway/test_gateway.py::test_the_request_limit_stops_one_user_and_not_the_other",
+     "ai-security/gateway/test_gateway.py::test_the_token_limit_is_checked_before_the_model_is_asked",
+     "ai-security/gateway/test_gateway.py::test_the_tool_call_limit_counts_denied_calls"
+    ],
+    "leaves": "A cap in money, and that no app reaches the model some other way. Send requests as one identity until past the cap, then as a second identity."
    }
   },
   {
@@ -444,9 +449,12 @@
     ]
    },
    "test": {
-    "kind": "procedure",
-    "do": "Submit ten tool calls that must be denied. Find all ten in the SIEM with the user's name, and find the alert.",
-    "fails_if": "A call is missing, has no user, or no alert was raised."
+    "kind": "automated",
+    "tests": [
+     "ai-security/gateway/test_gateway.py::test_ten_denied_calls_are_ten_log_lines_with_the_user",
+     "ai-security/gateway/test_gateway.py::test_an_answer_that_cannot_be_logged_is_withheld"
+    ],
+    "leaves": "The SIEM and the alert. Submit ten tool calls that must be denied. Find all ten there with the user's name, and find the alert."
    }
   },
   {
