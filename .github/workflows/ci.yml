@@ -25,6 +25,8 @@ env:
   RUFF_VERSION: "0.16.3"
   CHECKOV_VERSION: "3.2.459"
   SEMGREP_VERSION: "1.173.0"
+  PYSIGMA_VERSION: "2.5.0"
+  PYSIGMA_SQLITE_VERSION: "2.3.0"
 
 jobs:
   python:
@@ -127,6 +129,49 @@ jobs:
       # way to get a tenant.
       - name: Rule set loads, fires, and stays quiet on correct code
         run: pytest semgrep -q
+
+  detections:
+    name: detections fire in both engines
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The Kusto emulator: Microsoft's own KQL engine. Free to use under its
+      # licence (https://aka.ms/adx.emulator.license), which ACCEPT_EULA accepts.
+      # It is used here to test queries and for nothing else. Pinned by digest,
+      # so a new release cannot change what "passes" means.
+      KUSTO_IMAGE: mcr.microsoft.com/azuredataexplorer/kustainer-linux@sha256:6d935773f25de28d204396278236daedbbad89afbcfefb6de548bc64d8630c19
+      KUSTO_URL: http://127.0.0.1:8080
+      # A missing engine fails the job. Without this the KQL tests would skip,
+      # and a skipped test is as green as a passing one.
+      DETECTION_ENGINES: required
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - run: pip install "pytest==${PYTEST_VERSION}" "pysigma==${PYSIGMA_VERSION}" "pysigma-backend-sqlite==${PYSIGMA_SQLITE_VERSION}"
+
+      - name: Start the Kusto engine
+        run: |
+          set -euo pipefail
+          docker run -d --name kusto -e ACCEPT_EULA=Y -m 4G -p 127.0.0.1:8080:8080 "$KUSTO_IMAGE"
+          for _ in $(seq 60); do
+            if curl -sf -m 5 -H 'Content-Type: application/json' \
+              -d '{"db":"NetDefaultDB","csl":"print ready=1"}' "$KUSTO_URL/v1/rest/query" >/dev/null; then
+              echo "ready"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs kusto | tail -50
+          echo "::error::the Kusto engine did not start"
+          exit 1
+
+      # Each rule must find the attack, stay quiet on normal use, and agree with
+      # its other version. Weakened copies of each rule must be noticed.
+      - name: Every rule on every log
+        run: python ai-security/detections/run_rules.py
+      - name: The tests, with the weakened rules
+        run: pytest ai-security/detections -q
 
   control-mapping:
     name: control mapping

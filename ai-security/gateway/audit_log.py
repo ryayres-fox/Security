@@ -17,7 +17,7 @@ from typing import Any
 import tool_paths  # noqa: F401
 from inspection import SHAPES, SIGNAL_NAMES
 
-SCHEMA = "ai-gateway/1"
+SCHEMA = "ai-gateway/2"
 
 # Why a request was refused. The caller sees the same word.
 REASONS = frozenset({
@@ -96,6 +96,7 @@ FIELDS: dict[str, dict[str, Callable[[Any], bool]]] = {
         "prompt_tokens_estimate": _count,
         "redactions": _redactions,
         "signals": _signal_list,
+        "signals_in_history": _signal_list,
     },
     "tool_call": {
         **_COMMON,

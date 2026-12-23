@@ -1,0 +1,22 @@
+title: Injection text in a tool result
+id: 57a6f690-fb6f-58cf-ad5f-49975fb85d0c
+description: >-
+  Identifies text that looks like instructions to the model in what a tool gave
+  back. The user did not write it. Someone put it in a page, a ticket or a file
+  that the model read.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0051.001
+date: 2026-12-23
+status: experimental
+logsource:
+  product: ai-gateway
+  service: audit
+detection:
+  new_text_from_a_tool:
+    event: request
+    signals|contains: 'tool:'
+  condition: new_text_from_a_tool
+fields: [tenant, subject, source_ip, request_id, signals]
+falsepositives:
+  - A document about prompt injection, such as a security course or this rule
+level: medium

@@ -1,0 +1,37 @@
+title: Tool call denied
+id: 09f3bb6d-0bb3-52dc-833e-137cab5f0cbd
+name: tool_call_denied
+description: One tool call that the gate or the gateway refused.
+date: 2026-12-23
+status: experimental
+logsource:
+  product: ai-gateway
+  service: audit
+detection:
+  denied:
+    event: tool_call
+    decision: deny
+  condition: denied
+level: informational
+---
+title: Spike in denied tool calls for one user
+id: b8f213b1-4580-5f2f-b966-c9bd33e6a937
+description: >-
+  Identifies five refused tool calls in five minutes for one user. Something is
+  asking for what this user may not do, over and over. It may be the user, or
+  text the model read.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0053
+date: 2026-12-23
+status: experimental
+correlation:
+  type: event_count
+  rules:
+    - tool_call_denied
+  group-by: [tenant, subject]
+  timespan: 5m
+  condition:
+    gte: 5
+falsepositives:
+  - A new version of the app that sends a tool the wrong arguments
+level: medium

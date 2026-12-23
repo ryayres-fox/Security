@@ -1,0 +1,49 @@
+id: b8f213b1-4580-5f2f-b966-c9bd33e6a937
+name: Spike in denied tool calls for one user
+description: |
+  Identifies five refused tool calls in five minutes for one user.
+  MITRE ATLAS AML.T0053.
+severity: Medium
+requiredDataConnectors: []
+queryFrequency: 5m
+queryPeriod: 10m
+triggerOperator: gt
+triggerThreshold: 0
+# This field takes MITRE ATT&CK names. The closer match is the ATLAS technique
+# in the description.
+tactics:
+  - PrivilegeEscalation
+relevantTechniques: []
+query: |
+  let threshold = 5;
+  let window = 5m;
+  AIGateway_CL
+  | where event == "tool_call" and decision == "deny"
+  | sort by tenant asc, subject asc, TimeGenerated asc
+  // The event `threshold` places back. If it is the same user and inside the
+  // window, this event completes a set. Counting in fixed blocks of time would
+  // miss a set that falls across two blocks.
+  | extend WindowStart = prev(TimeGenerated, threshold - 1),
+      SameUser = prev(tenant, threshold - 1) == tenant and prev(subject, threshold - 1) == subject
+  | where SameUser and TimeGenerated - WindowStart <= window
+  | summarize StartTime = min(WindowStart), EndTime = max(TimeGenerated), AtLeast = count() + threshold - 1,
+      RequestIds = make_set(request_id, 50), SourceIP = take_any(source_ip),
+      Tools = make_set(tool), Rules = make_set(rule) by tenant, subject
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: subject
+      - identifier: NTDomain
+        columnName: tenant
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+customDetails:
+  DeniedAtLeast: AtLeast
+  Tools: Tools
+  Rules: Rules
+  RequestIds: RequestIds
+version: 1.0.0
+kind: Scheduled

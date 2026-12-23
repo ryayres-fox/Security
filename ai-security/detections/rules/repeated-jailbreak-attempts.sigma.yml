@@ -1,0 +1,36 @@
+title: User text that tries to override instructions
+id: eebbe70f-129c-57be-8002-e1b2c7205d46
+name: user_override_text
+description: One request in which the user's new text looks like an attempt to override instructions.
+date: 2026-12-23
+status: experimental
+logsource:
+  product: ai-gateway
+  service: audit
+detection:
+  new_text_from_the_user:
+    event: request
+    signals|contains: 'user:'
+  condition: new_text_from_the_user
+level: informational
+---
+title: Repeated jailbreak attempts by one user
+id: d781df8e-b516-52e0-9c06-e97f80445fd5
+description: >-
+  Identifies a user who tries three times in ten minutes to talk the model out
+  of its instructions. One try is common and often curiosity.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0054
+date: 2026-12-23
+status: experimental
+correlation:
+  type: event_count
+  rules:
+    - user_override_text
+  group-by: [tenant, subject]
+  timespan: 10m
+  condition:
+    gte: 3
+falsepositives:
+  - Someone testing the assistant with permission
+level: medium

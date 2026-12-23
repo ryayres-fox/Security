@@ -452,9 +452,10 @@
     "kind": "automated",
     "tests": [
      "ai-security/gateway/test_gateway.py::test_ten_denied_calls_are_ten_log_lines_with_the_user",
-     "ai-security/gateway/test_gateway.py::test_an_answer_that_cannot_be_logged_is_withheld"
+     "ai-security/gateway/test_gateway.py::test_an_answer_that_cannot_be_logged_is_withheld",
+     "ai-security/detections/test_rules.py::test_sigma_finds_who_it_should_and_nobody_else"
     ],
-    "leaves": "The SIEM and the alert. Submit ten tool calls that must be denied. Find all ten there with the user's name, and find the alert."
+    "leaves": "That the log reaches your SIEM and the alert reaches a person. Submit ten tool calls that must be denied. Find all ten there with the user's name, and find the alert."
    }
   },
   {

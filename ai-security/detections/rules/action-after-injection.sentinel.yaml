@@ -1,0 +1,49 @@
+id: efd19c8c-d8d7-53a4-98c0-03101217baa7
+name: Allowed action after injection text in a tool result
+description: |
+  Identifies an action the gate allowed within ten minutes of the model reading
+  injection text, for the same user. MITRE ATLAS AML.T0051.001 and AML.T0053.
+severity: High
+requiredDataConnectors: []
+queryFrequency: 5m
+queryPeriod: 15m
+triggerOperator: gt
+triggerThreshold: 0
+# This field takes MITRE ATT&CK names. The closer match is the ATLAS technique
+# in the description.
+tactics:
+  - Execution
+relevantTechniques: []
+query: |
+  let window = 10m;
+  // Tools that only read. A tool added later counts as one that acts.
+  let only_reads = dynamic(["search_kb", "read_ticket"]);
+  let Injected = AIGateway_CL
+  | where event == "request" and tostring(signals) contains "\"tool:"
+  | project tenant, subject, InjectedAt = TimeGenerated, InjectedRequest = request_id;
+  AIGateway_CL
+  | where event == "tool_call" and decision == "allow" and tool !in (only_reads)
+  | join kind=inner Injected on tenant, subject
+  | where TimeGenerated > InjectedAt and TimeGenerated - InjectedAt <= window
+  | summarize StartTime = min(InjectedAt), EndTime = max(TimeGenerated),
+      Count = dcount(request_id), RequestIds = make_set(request_id, 50),
+      InjectedRequests = make_set(InjectedRequest, 50), Tools = make_set(tool),
+      SourceIP = take_any(source_ip) by tenant, subject
+entityMappings:
+  - entityType: Account
+    fieldMappings:
+      - identifier: Name
+        columnName: subject
+      - identifier: NTDomain
+        columnName: tenant
+  - entityType: IP
+    fieldMappings:
+      - identifier: Address
+        columnName: SourceIP
+customDetails:
+  Actions: Count
+  Tools: Tools
+  InjectedRequests: InjectedRequests
+  RequestIds: RequestIds
+version: 1.0.0
+kind: Scheduled

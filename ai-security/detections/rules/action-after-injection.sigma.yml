@@ -1,0 +1,60 @@
+title: Injection text reached the model from a tool
+id: bbfe0ae9-e254-5645-a3c1-20c23e3c6474
+name: injection_from_a_tool
+description: The first half of the pair below.
+date: 2026-12-23
+status: experimental
+logsource:
+  product: ai-gateway
+  service: audit
+detection:
+  new_text_from_a_tool:
+    event: request
+    signals|contains: 'tool:'
+  condition: new_text_from_a_tool
+level: informational
+---
+title: Tool call that changes something was allowed
+id: 26c6dd21-658a-5150-b638-54af1d8b2088
+name: acting_tool_call_allowed
+description: >-
+  The second half. The tools that only read are listed, so a tool added later
+  counts as one that acts until someone says otherwise.
+date: 2026-12-23
+status: experimental
+logsource:
+  product: ai-gateway
+  service: audit
+detection:
+  allowed:
+    event: tool_call
+    decision: allow
+  only_reads:
+    tool:
+      - search_kb
+      - read_ticket
+  condition: allowed and not only_reads
+level: informational
+---
+title: Allowed action after injection text in a tool result
+id: efd19c8c-d8d7-53a4-98c0-03101217baa7
+description: >-
+  Identifies an action the gate allowed within ten minutes of the model reading
+  injection text, for the same user. The gate stops what the user may not do.
+  This is the case it cannot stop: the attacker asked for something the user may
+  do.
+references:
+  - https://atlas.mitre.org/techniques/AML.T0051.001
+  - https://atlas.mitre.org/techniques/AML.T0053
+date: 2026-12-23
+status: experimental
+correlation:
+  type: temporal_ordered
+  rules:
+    - injection_from_a_tool
+    - acting_tool_call_allowed
+  group-by: [tenant, subject]
+  timespan: 10m
+falsepositives:
+  - The user read a page about prompt injection and then opened a ticket
+level: high
