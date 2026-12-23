@@ -1,15 +1,16 @@
 # AI security
 
-Two controls, both runnable, both with tests written so that removing the control
-makes them fail.
+Two controls and the program that asks for them. All are runnable, with tests
+written so that removing the control makes them fail.
 
 | | |
 | --- | --- |
+| **[`assessment/`](assessment/)** | An AI use-case assessment kit: intake, a risk rubric that ends in approve, monitor, restrict or block, a control catalog mapped to NIST AI RMF, OWASP and MITRE ATLAS, and a worked help-desk agent |
 | **[`tenant-isolation/`](tenant-isolation/)** | Multi-tenant isolation in an embedding store — three designs, and the test that tells them apart |
 | **[`prompt-injection/`](prompt-injection/)** | A tool-authorization gate, plus a regression corpus that assumes the model is already compromised |
 
 ```bash
-python -m pytest ai-security -q     # 34 tests
+python -m pytest ai-security -q     # 110 tests
 ```
 
 ---

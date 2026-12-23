@@ -33,7 +33,11 @@ Ordered by how often their absence causes an incident. See
    `tenant_id`, `workspace_id` or `user_id` is checked against the authenticated
    value. Same control as [`../tenant-isolation/`](../tenant-isolation/), enforced
    at the tool boundary instead of the retrieval boundary. Both are needed;
-   neither substitutes for the other.
+   neither substitutes for the other. A rule can only check a name it knows:
+   `reset_password(username="someone-else")` is not on the list. A `Policy` can
+   list each tool's arguments, and then any other is refused. List every tool that
+   acts on a person. The [help-desk assessment](../assessment/examples/helpdesk-agent/assessment.md)
+   shows the call that got through without it.
 4. **Egress destinations are allowlisted.** Exfiltration does not require a
    privileged tool, only a tool that accepts a URL — case `PI-007` uses
    `create_ticket`, which the session is fully entitled to call.

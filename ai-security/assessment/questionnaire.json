@@ -1,0 +1,92 @@
+{
+ "about": "The intake form. The person who wants to use the AI fills it in; the assessor checks it. Any answer may be \"unknown\", which counts as the riskiest one.",
+ "levels": [
+  {
+   "id": "data",
+   "ask": "What is the most sensitive data it can see, including data it retrieves?",
+   "answers": [
+    "Public",
+    "Internal",
+    "Confidential: customer, employee or source-code data",
+    "Regulated data, or credentials"
+   ]
+  },
+  {
+   "id": "reach",
+   "ask": "What can it change through the tools it has?",
+   "answers": [
+    "Nothing: it has no tools",
+    "Nothing: its tools only read",
+    "It writes to one business system",
+    "Accounts, money, production, or it runs code"
+   ]
+  },
+  {
+   "id": "autonomy",
+   "ask": "What does it do without a person?",
+   "answers": [
+    "It suggests, and a person does the work",
+    "It acts after a person approves each action",
+    "It acts alone where the action can be undone",
+    "It acts alone where the action cannot be undone"
+   ]
+  },
+  {
+   "id": "exposure",
+   "ask": "Who can put text in front of the model, directly or through a document, ticket or web page it reads?",
+   "answers": [
+    "A named team",
+    "Any employee",
+    "People outside, through content it reads",
+    "Anyone, directly"
+   ]
+  },
+  {
+   "id": "provenance",
+   "ask": "Where do the model and the service come from?",
+   "answers": [
+    "Reviewed vendor, model version pinned",
+    "Reviewed vendor, version changes without notice",
+    "Known vendor, not reviewed",
+    "Unknown"
+   ]
+  }
+ ],
+ "facts": [
+  {
+   "id": "trains_on_data",
+   "ask": "May the vendor train on what we send?",
+   "risky": true
+  },
+  {
+   "id": "off_switch",
+   "ask": "Can someone on call turn it off within 15 minutes, and has that been tried?",
+   "risky": false
+  },
+  {
+   "id": "retrieves",
+   "ask": "Does it search documents, tickets or a vector store?",
+   "risky": true
+  },
+  {
+   "id": "multi_tenant",
+   "ask": "Does one index or memory hold data for more than one customer or permission group?",
+   "risky": true
+  },
+  {
+   "id": "third_party_tools",
+   "ask": "Does it use tools or MCP servers another team or company runs?",
+   "risky": true
+  },
+  {
+   "id": "account_actions",
+   "ask": "Can it act on a person's account: reset, unlock, change access?",
+   "risky": true
+  },
+  {
+   "id": "output_used_by_systems",
+   "ask": "Does another system render, run or store what it writes?",
+   "risky": true
+  }
+ ]
+}

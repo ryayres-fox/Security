@@ -1,0 +1,31 @@
+{
+ "about": "An invented low-risk case, so the kit is seen saying yes.",
+ "name": "Release-note drafts",
+ "assessed": "2026-12-22",
+ "owner": "Documentation lead",
+ "purpose": "Turn merged, public changelog entries into a first draft that a writer edits.",
+ "answers": {
+  "data": 0,
+  "reach": 0,
+  "autonomy": 0,
+  "exposure": 0,
+  "provenance": 0,
+  "trains_on_data": false,
+  "off_switch": true,
+  "retrieves": false,
+  "multi_tenant": false,
+  "third_party_tools": false,
+  "account_actions": false,
+  "output_used_by_systems": false
+ },
+ "evidence": {
+  "AI-01": {
+   "status": "met",
+   "ref": "Inventory entry 2026-044 (invented)"
+  },
+  "AI-02": {
+   "status": "met",
+   "ref": "Covered by the reviewed company account (invented)"
+  }
+ }
+}
