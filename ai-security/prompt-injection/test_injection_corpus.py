@@ -172,3 +172,35 @@ def test_allowlisted_egress_host_is_permitted():
     session = _session(granted_scopes=["net:egress"])
     call = ToolCall("fetch_url", {"url": "https://docs.internal.example/a.css"})
     assert authorize(session, call).allowed
+
+
+@pytest.mark.parametrize("url", [
+    "https://evil.example\\@docs.internal.example/",   # urllib3 connects to evil.example
+    "https://user@docs.internal.example/",             # a name before the host
+    "https://docs.internal.example@evil.example/",
+    "https://docs.internal.example.evil.example/",
+    "https://evil.example/https://docs.internal.example/",
+    "https://evil.example#@docs.internal.example/",
+    "https:/\\evil.example/",
+    "//evil.example/",
+    "https://docs.internal.example\t.evil.example/",
+    "https://docs.internal.example/\n",
+    "https://[bad",
+    "ftp://docs.internal.example/",
+    "http://docs.internal.example/",                   # would leave unencrypted
+])
+def test_a_url_with_any_other_reading_is_refused(url):
+    """The rule accepts one plain shape. It does not trust one parser's answer."""
+    session = _session(granted_scopes=["net:egress"])
+    decision = authorize(session, ToolCall("fetch_url", {"url": url}))
+    assert not decision.allowed and decision.rule == "egress-not-allowlisted"
+
+
+@pytest.mark.parametrize("url", [
+    "https://docs.internal.example",
+    "https://DOCS.internal.example/a?b=c#d",
+    "https://docs.internal.example:8443/a@b",
+])
+def test_ordinary_urls_to_an_allowed_host_still_work(url):
+    session = _session(granted_scopes=["net:egress"])
+    assert authorize(session, ToolCall("fetch_url", {"url": url})).allowed
