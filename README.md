@@ -249,8 +249,8 @@ thing a careful open-source estate has that a green platform dashboard often doe
 
 ## How changes get in
 
-`feature/*` → **develop** → **stage** → **main**. No branch takes a direct push; force-push and
-deletion are disabled on all three; eight CI checks are required on every one. The rules live in
+A short-lived branch → a pull request → **main**. `main` takes no direct push, force-push or
+deletion, from the owner either. Eleven CI checks are required, and `main` is locked between merges. The rules live in
 [`tools/apply_branch_protection.py`](tools/apply_branch_protection.py) rather than in a settings
 page, and `--check` reports drift — because the interesting failure is not "protection was never
 configured", it is "protection was configured and then quietly relaxed."

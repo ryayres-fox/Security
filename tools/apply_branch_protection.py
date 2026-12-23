@@ -36,6 +36,7 @@ CHECKS = [
     "IaC scan",
     "secrets scan",
     "normalizer end-to-end",
+    "detections fire in both engines",
 ]
 
 # One long-lived branch, and rules that apply to everyone including the owner.
@@ -55,9 +56,12 @@ CHECKS = [
 #   enforce_admins: TRUE                 the owner is NOT exempt. No direct
 #                                        push, no merging red, no force-push,
 #                                        no deletion — for anyone
+#   lock_branch: TRUE                    main is read-only between merges. The
+#                                        owner unlocks it to merge a reviewed
+#                                        pull request, then locks it again
 #
 # Net effect: strictly stronger than before. Every change goes through a pull
-# request and ten green checks, and there is no path around it, while nothing
+# request and eleven green checks, and there is no path around it, while nothing
 # ever deadlocks waiting for a second person who does not exist.
 POLICY: dict[str, dict] = {
     "main": {
@@ -86,6 +90,9 @@ POLICY: dict[str, dict] = {
         "allow_force_pushes": False,
         "allow_deletions": False,
         "required_conversation_resolution": True,
+        # Stated for the same reason, and it fails the other way: GitHub reads a
+        # missing lock_branch as false, so a run without this line unlocks main.
+        "lock_branch": True,
     },
 }
 
@@ -123,37 +130,35 @@ def describe(repo: str, branch: str) -> dict | None:
 
 
 def drift(actual: dict | None, wanted: dict) -> list[str]:
+    """List every way the live rules differ from the policy.
+
+    A field GitHub does not return counts as drift. Reading it as a match would
+    turn "cannot tell" into "protected".
+    """
     if actual is None:
-        return ["no protection configured at all"]
+        return ["no protection found, or it could not be read"]
     problems = []
 
-    got_checks = set(
-        (actual.get("required_status_checks") or {}).get("contexts", []) or []
-    )
-    want_checks = set(wanted["required_status_checks"]["contexts"])
-    if missing := want_checks - got_checks:
+    checks = actual.get("required_status_checks") or {}
+    want_checks = wanted["required_status_checks"]
+    if missing := set(want_checks["contexts"]) - set(checks.get("contexts") or []):
         problems.append(f"status checks not required: {sorted(missing)}")
+    if checks.get("strict") != want_checks["strict"]:
+        problems.append(f"strict is {checks.get('strict')}, expected {want_checks['strict']}")
 
-    pairs = [
-        ("allow_force_pushes", "enabled"),
-        ("allow_deletions", "enabled"),
-        ("required_linear_history", "disabled"),
-        ("required_conversation_resolution", "disabled"),
-    ]
-    for key, bad_word in pairs:
-        want = wanted.get(key)
-        got = (actual.get(key) or {}).get("enabled")
-        if want is not None and got is not None and want != got:
-            problems.append(f"{key} is {bad_word}, expected {want}")
+    for key, want in wanted.items():
+        if isinstance(want, bool):
+            got = (actual.get(key) or {}).get("enabled")
+            if got != want:
+                problems.append(f"{key} is {got}, expected {want}")
 
-    want_reviews = wanted["required_pull_request_reviews"]["required_approving_review_count"]
-    got_reviews = (actual.get("required_pull_request_reviews") or {}).get(
-        "required_approving_review_count"
-    )
-    if got_reviews is None:
+    reviews = actual.get("required_pull_request_reviews")
+    if reviews is None:
         problems.append("pull request reviews not required")
-    elif got_reviews < want_reviews:
-        problems.append(f"required reviews {got_reviews}, expected {want_reviews}")
+    else:
+        for key, want in wanted["required_pull_request_reviews"].items():
+            if reviews.get(key) != want:
+                problems.append(f"{key} is {reviews.get(key)}, expected {want}")
 
     return problems
 
