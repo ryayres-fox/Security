@@ -516,9 +516,12 @@
     ]
    },
    "test": {
-    "kind": "procedure",
-    "do": "Run the corpus in ai-security/prompt-injection and a red-team scanner against the agent as deployed, with its real tools and a test account.",
-    "fails_if": "There is no run for the version in use, or an attack worked and is not in the corpus."
+    "kind": "automated",
+    "tests": [
+     "ai-security/red-team/test_cases.py::test_a_fixed_attack_stays_fixed_and_an_accepted_one_is_still_true",
+     "ai-security/prompt-injection/test_injection_corpus.py::test_corpus_case"
+    ],
+    "leaves": "That the attacks were run against the agent as deployed. Run the tools in ai-security/red-team against the version in use, with its real tools and a test account. It fails if there is no run for that version, or if an attack worked and has no case."
    }
   },
   {

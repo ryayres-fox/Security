@@ -1,7 +1,7 @@
 # AI security
 
-Four controls, the alerts on them, and the program that asks for them. All are runnable, with tests
-written so that removing the control makes them fail.
+Four controls, the alerts on them, the attacks run at them, and the program that asks for them. All
+are runnable, with tests written so that removing the control makes them fail.
 
 | | |
 | --- | --- |
@@ -9,11 +9,12 @@ written so that removing the control makes them fail.
 | **[`gateway/`](gateway/)** | One place between an app and a model: identity, limits, inspection both ways, the tool gate, and a log for the SIEM. Every step fails closed |
 | **[`detections/`](detections/)** | Five alerts on the gateway's log, in KQL and Sigma, each run in a real engine on attacks and on normal use, with a playbook for each |
 | **[`mcp/`](mcp/)** | A help-desk MCP server written twice, weak and hardened, with a threat model and the 11 attacks that work on the first and not on the second |
+| **[`red-team/`](red-team/)** | garak, promptfoo and PyRIT run at the gateway, with a real small model behind it. Each attack that got out is fixed or accepted, and is a test |
 | **[`tenant-isolation/`](tenant-isolation/)** | Multi-tenant isolation in an embedding store — three designs, and the test that tells them apart |
 | **[`prompt-injection/`](prompt-injection/)** | A tool-authorization gate, plus a regression corpus that assumes the model is already compromised |
 
 ```bash
-python -m pytest ai-security -q     # 579 tests, and 185 more with the query engines and the MCP SDK
+python -m pytest ai-security -q     # 683 tests, and 194 more with the query engines, the MCP SDK and two Markdown parsers
 ```
 
 ---
@@ -79,7 +80,8 @@ either accurately.
 
 Not a model evaluation harness, not a jailbreak collection, not a guardrail
 product. No test in this directory calls an LLM — deliberately. The gateway's
-model is a stub that does what an attacker wants. Every test is deterministic
+model is a stub that does what an attacker wants. The [red-team tools](red-team/) do
+call one, by hand, and what they find becomes a test that does not. Every test is deterministic
 and asserts on an authorization
 decision or a result set, never on generated text. A test whose expected output
 is model-generated is a test that will be quarantined the first time it flakes,
