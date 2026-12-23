@@ -45,7 +45,7 @@ the map for everything else here.
 | --- | --- |
 | **[`reference-architecture/`](reference-architecture/)** | A FedRAMP Moderate–aligned AWS security foundation as Terraform modules, with controls mapped to NIST SP 800-53 Rev 5 |
 | **[`findings-normalizer/`](findings-normalizer/)** | A Python tool that ingests seven scanners and normalizes them into one system of record with stable identity, history, ownership and dedupe |
-| **[`ai-security/`](ai-security/)** | An AI use-case assessment kit with a worked example, an AI gateway that fails closed, alerts on its log in KQL and Sigma, multi-tenant isolation in an embedding store, and a tool-authorization gate with a prompt-injection regression corpus |
+| **[`ai-security/`](ai-security/)** | An AI use-case assessment kit with a worked example, an AI gateway that fails closed, alerts on its log in KQL and Sigma, multi-tenant isolation in an embedding store, and a tool-authorization gate with a prompt-injection regression corpus, and an MCP server written weak and hardened with the attacks that tell them apart |
 | **[`policies/`](policies/)** | Custom Checkov policies, and the tests that prove they load *and* fire |
 | **[`semgrep/`](semgrep/)** | Custom SAST rules, with the same load-and-fire proof plus a false-positive gate |
 | **[`tools/`](tools/)** | The control-coverage folder and the repo-hygiene gate |
@@ -74,7 +74,7 @@ can install nothing.
 ### Run it
 
 ```bash
-pytest findings-normalizer/tests ai-security tools -q   # 548 tests, ~3 seconds
+pytest findings-normalizer/tests ai-security tools -q   # 782 tests, ~3 seconds
 pytest policies -q                                      # 11 more (needs checkov)
 pytest semgrep -q                                       # 16 more (needs semgrep)
 python tools/control_coverage.py --check \
@@ -295,7 +295,8 @@ block, from a catalog where every control names an owner, a test and the framewo
 answers. The [gateway](ai-security/gateway/) puts several of those controls in one place, between
 an app and its model, and refuses the request if any of them breaks. The
 [detections](ai-security/detections/) are the alerts on its log, tested in the engine that runs
-them, with a playbook for each.
+them, with a playbook for each. The [MCP server](ai-security/mcp/) is written twice, and 11 attacks
+that work on the weak one get nothing from the hardened one.
 
 ![AI security controls](docs/diagrams/ai-security.svg)
 

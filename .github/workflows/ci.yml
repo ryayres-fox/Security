@@ -26,6 +26,7 @@ env:
   CHECKOV_VERSION: "3.2.459"
   SEMGREP_VERSION: "1.173.0"
   PYSIGMA_VERSION: "2.5.0"
+  MCP_SDK_VERSION: "2.3.0"
   PYSIGMA_SQLITE_VERSION: "2.3.0"
 
 jobs:
@@ -55,6 +56,14 @@ jobs:
 
       - name: ai-security
         run: pytest ai-security -q
+
+      # Installed after the tests above, which need nothing but pytest. The
+      # official client is a second reading of the MCP specification: it catches
+      # a mistake that the server and its tests both make.
+      - name: ai-security, MCP servers with the official client
+        run: |
+          pip install "mcp==${MCP_SDK_VERSION}"
+          MCP_SDK=required pytest ai-security/mcp/test_mcp_sdk.py -q
 
       - name: tools
         run: pytest tools -q
