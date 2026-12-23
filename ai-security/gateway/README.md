@@ -95,7 +95,7 @@ I have not run these services against this code.
 | Injection signals | [`llm-content-safety`](https://learn.microsoft.com/en-us/azure/api-management/llm-content-safety-policy) with `shield-prompt="true"`, which uses [Prompt Shields](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/jailbreak-detection) | It is a trained classifier, and it blocks with a 403. `shield-prompt` is off unless you set it. In Foundry, detection of attacks inside documents is off by default |
 | Cleaning the answer | `llm-content-safety` on completions checks for harmful content and your own blocklists | It blocks the whole answer. Removing personal data is a different job, and that policy does not do it |
 | Refusing streams | Streaming is supported. The policy checks a sliding window and stops the stream | The reader has already seen the earlier part, and there is no 403 |
-| Tool gate | API Management can sit in front of MCP servers and agent APIs, and apply policies there | Checking the arguments against the signed-in user is still yours to write |
+| Tool gate | API Management can sit in front of MCP servers and agent APIs, and apply policies there | Checking the arguments against the signed-in user is still yours to write. The [MCP server](../mcp/) here shows one way |
 | Log | [LLM logging](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-llm-logs) to Azure Monitor, and `llm-emit-token-metric` | It can also record prompts and answers, if you turn that on. This log has no field for them. Decide who may read them first |
 
 ## Limits

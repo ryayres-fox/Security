@@ -1,0 +1,10 @@
+{
+  "helpdesk": {
+    "instructions": "sha256:b2902dde2a51a07e20a0c4a4b124f5fe45e771826414e8ef4eaf750b99147366",
+    "tools": {
+      "create_ticket": "sha256:042b7184f816d4a147785cbcb644ce6b2068cd7d6227e9a6d9242085e575189f",
+      "read_ticket": "sha256:db578ea43d08f29889e7ee2fec7d7b7d049f60f4828230d761a49efe25e582a4",
+      "reset_password": "sha256:123e1d518a9122b66cf243456404aee9f0617ef16935dfe4aecc8b77649ee787"
+    }
+  }
+}

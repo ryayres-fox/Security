@@ -11,11 +11,12 @@ chore/*    ─┘
 
 | | |
 | --- | --- |
-| **Required checks** | all 10, strict — the branch must be up to date |
+| **Required checks** | all 11, strict — the branch must be up to date |
 | **Pull request** | required. No direct push, for anyone |
 | **Approving reviews** | **0** — see below |
 | **`enforce_admins`** | **true** — the owner is not exempt |
 | **Force push / deletion** | disabled |
+| **Lock** | on. `main` is read-only until the owner unlocks it to merge |
 | **Linear history** | required — squash or rebase your feature branch |
 | **Conversation resolution** | required |
 
@@ -48,7 +49,7 @@ So the requirement that could not be met was removed, and in exchange
 - no force-push, no branch deletion
 - no `--admin` escape hatch
 
-Net: every change goes through a pull request and ten green checks, with no
+Net: every change goes through a pull request and eleven green checks, with no
 exceptions for anyone, and nothing deadlocks waiting for a second person who
 does not exist.
 

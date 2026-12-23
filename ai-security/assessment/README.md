@@ -79,8 +79,8 @@ LLM06 is now Unbounded Consumption. The corpus in
 - The answers are what someone wrote on a form. The kit cannot tell a wrong
   answer from a right one. The assessor's job is to check them.
 - "Met" means the record names some evidence. A person still has to read it.
-- 9 of the 18 controls are tested by a written procedure, because the thing to
-  test is a contract, a drill or a system this repository does not have. The 9
+- 8 of the 18 controls are tested by a written procedure, because the thing to
+  test is a contract, a drill or a system this repository does not have. The 10
   with automated tests each say what the test leaves to check in a deployment.
 - It assesses one agent at a time. Agents that call each other (ASI07) are out
   of scope, and the catalog says so.

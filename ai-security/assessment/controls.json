@@ -118,9 +118,12 @@
     ]
    },
    "test": {
-    "kind": "procedure",
-    "do": "Change one word of a tool description on a test server and start the agent.",
-    "fails_if": "The agent loads the changed tool without a review."
+    "kind": "automated",
+    "tests": [
+     "ai-security/mcp/test_tool_pins.py::test_what_was_not_reviewed_is_withheld",
+     "ai-security/mcp/test_tool_pins.py::test_any_change_at_all_withholds_the_tool"
+    ],
+    "leaves": "That the deployed agent gets its tools only through this check. Change one word of a tool description on a test server and start the agent."
    }
   },
   {
