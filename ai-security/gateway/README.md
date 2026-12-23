@@ -46,8 +46,8 @@ forward the original. It builds a new one from the parts it understood. Tool
 arguments are read, cleaned, authorized and written out again.
 
 **Prompt injection is logged, not blocked.** The gateway notes text that looks
-like an attack, and whether it came from the user or from a tool's result. No
-decision depends on it, because a pattern that misses says nothing. The tool
+like an attack, and whether it came from the user or from a tool's result. The
+[detections](../detections/) turn that into alerts. No decision here depends on it, because a pattern that misses says nothing. The tool
 gate is the control, and it holds when the model has been taken over.
 
 ## Verify it in 5 minutes
@@ -60,7 +60,7 @@ and nothing to install except pytest.
 python ai-security/gateway/demo.py
 
 # 2. Run the tests.
-python -m pytest ai-security/gateway -q     # 219 tests
+python -m pytest ai-security/gateway -q     # 220 tests
 ```
 
 The demo uses a stub in place of a model. The stub is the worst model there is:

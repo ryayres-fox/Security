@@ -13,7 +13,7 @@ before the caller gets anything. A request that is stopped earlier writes one
 
 | Field | Holds |
 | --- | --- |
-| `schema` | `ai-gateway/1`. It changes if a field changes meaning |
+| `schema` | `ai-gateway/2`. It changes if a field is added or changes meaning. In `/1`, `signals` covered the whole conversation |
 | `time` | UTC, to the millisecond |
 | `event` | `request`, `tool_call` or `response` |
 | `request_id` | The same on every line for one request, and in the caller's reply |
@@ -31,7 +31,8 @@ before the caller gets anything. A request that is stopped earlier writes one
 | `model` | The model asked for, or null if the request was not read |
 | `prompt_tokens_estimate` | About how much was sent, or 0 |
 | `redactions` | How many of each kind were removed from the prompt |
-| `signals` | Injection patterns seen, as `user:` or `tool:` and a name. `tool:` means the text came from a tool's result |
+| `signals` | Injection patterns in the new text, as `user:` or `tool:` and a name. `tool:` means the text came from a tool's result. New means after the model's last message |
+| `signals_in_history` | The same, for the earlier turns that the app sent again |
 
 ## `tool_call`
 

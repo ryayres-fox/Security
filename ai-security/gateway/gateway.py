@@ -119,6 +119,7 @@ class _Exchange:
     tokens_counted: int = 0
     redactions: Counter[str] = field(default_factory=Counter)
     signals: set[str] = field(default_factory=set)
+    signals_in_history: set[str] = field(default_factory=set)
     links_removed: int = 0
     allowed: int = 0
     denied: int = 0
@@ -188,9 +189,7 @@ class Gateway:
         ex.model = request["model"]
         if request.get("tool_choice") != "none":
             ex.offered = frozenset(t["function"]["name"] for t in request.get("tools", []))
-        for message in request["messages"]:
-            if message["role"] in ("user", "tool"):
-                ex.signals |= {f"{message['role']}:{name}" for name in signals(message["content"])}
+        ex.signals, ex.signals_in_history = _find_signals(request["messages"])
         return map_text(request, lambda text: self._redact(ex, text))
 
     def _authenticate(self, authorization: list[str]) -> Identity:
@@ -345,6 +344,7 @@ class Gateway:
             "prompt_tokens_estimate": ex.prompt_tokens,
             "redactions": dict(ex.redactions),
             "signals": sorted(ex.signals),
+            "signals_in_history": sorted(ex.signals_in_history),
         })
 
     def _log_response(self, ex: _Exchange, status: int, reason: str | None) -> None:
@@ -371,6 +371,25 @@ class Gateway:
             status, reason = 503, "gateway-error"
         error = {"type": reason, "request_id": ex.request_id}
         return Reply(status, dump({"error": error}).encode())
+
+
+def _find_signals(messages: list[dict[str, Any]]) -> tuple[set[str], set[str]]:
+    """Signals in the new text, and in the text from earlier turns.
+
+    An app sends the whole conversation every time. One odd message would be
+    seen again on each later turn and look like a user who keeps trying. New
+    means after the model's last message.
+    """
+    roles = [m["role"] for m in messages]
+    turn = len(roles) - roles[::-1].index("assistant") if "assistant" in roles else 0
+
+    def found(part: list[dict[str, Any]]) -> set[str]:
+        return {
+            f"{m['role']}:{name}"
+            for m in part if m["role"] in ("user", "tool") for name in signals(m["content"])
+        }
+
+    return found(messages[turn:]), found(messages[:turn])
 
 
 def _digest(token: str) -> str:
