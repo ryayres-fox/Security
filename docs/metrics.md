@@ -10,7 +10,7 @@ what was being counted.
 
 | Metric | Count | Unit / note |
 | --- | ---: | --- |
-| Tracked files | **188** | files in `git ls-files`; untracked scratch excluded |
+| Tracked files | **187** | files in `git ls-files`; untracked scratch excluded |
 | Python modules | **54** | tracked `.py` files |
 | Test functions | **198** | functions named `test_*`, by AST. **Not** collected cases — parametrization expands these to more |
 | Python code lines | **6826** | non-blank, non-comment |
