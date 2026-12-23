@@ -1,16 +1,17 @@
 # AI security
 
-Two controls and the program that asks for them. All are runnable, with tests
+Three controls and the program that asks for them. All are runnable, with tests
 written so that removing the control makes them fail.
 
 | | |
 | --- | --- |
 | **[`assessment/`](assessment/)** | An AI use-case assessment kit: intake, a risk rubric that ends in approve, monitor, restrict or block, a control catalog mapped to NIST AI RMF, OWASP and MITRE ATLAS, and a worked help-desk agent |
+| **[`gateway/`](gateway/)** | One place between an app and a model: identity, limits, inspection both ways, the tool gate, and a log for the SIEM. Every step fails closed |
 | **[`tenant-isolation/`](tenant-isolation/)** | Multi-tenant isolation in an embedding store — three designs, and the test that tells them apart |
 | **[`prompt-injection/`](prompt-injection/)** | A tool-authorization gate, plus a regression corpus that assumes the model is already compromised |
 
 ```bash
-python -m pytest ai-security -q     # 110 tests
+python -m pytest ai-security -q     # 346 tests
 ```
 
 ---
@@ -75,8 +76,9 @@ either accurately.
 ## What these are not
 
 Not a model evaluation harness, not a jailbreak collection, not a guardrail
-product. There is no LLM call anywhere in this directory — deliberately. Every
-test runs deterministically in under a second and asserts on an authorization
+product. No test in this directory calls an LLM — deliberately. The gateway's
+model is a stub that does what an attacker wants. Every test is deterministic
+and asserts on an authorization
 decision or a result set, never on generated text. A test whose expected output
 is model-generated is a test that will be quarantined the first time it flakes,
 and quarantined tests do not defend anything.
