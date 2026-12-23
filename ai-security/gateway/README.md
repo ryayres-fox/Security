@@ -28,7 +28,8 @@ happens, so nothing is sent or returned that was not recorded.
 | Requests, tokens and tool calls are capped for each user | [`usage_limits.py`](usage_limits.py) | `test_the_request_limit_stops_one_user_and_not_the_other` fails |
 | Only known fields are sent on. Streaming, images and repeated keys are refused | [`wire_format.py`](wire_format.py) | `test_a_request_it_cannot_fully_read_is_refused` fails |
 | Personal data and secrets with a known shape are removed, both ways | [`inspection.py`](inspection.py) | `test_personal_data_is_removed_before_the_model_sees_it` fails |
-| Links in an answer go only to listed hosts | [`inspection.py`](inspection.py) | `test_an_answer_that_leaks_is_cleaned` fails |
+| Links in an answer go only to listed hosts, however they are written | [`inspection.py`](inspection.py) | `test_a_link_that_leaves_the_page_is_removed_however_it_is_written` fails |
+| Terminal codes and text that no reader can see are removed, both ways | [`inspection.py`](inspection.py) | `test_hidden_text_in_a_tool_result_does_not_reach_the_model` fails |
 | Each tool call is authorized as the user, by the [shared tool gate](../prompt-injection/) | [`gateway.py`](gateway.py) | `test_a_call_the_gate_denies_does_not_reach_the_app` fails |
 | An action that cannot be undone needs a person's approval of that exact call, once | [`gateway.py`](gateway.py) | `test_an_approval_is_for_one_user_one_call_one_time` fails |
 | Every decision is logged with the user, in [one documented format](LOG-FORMAT.md) | [`audit_log.py`](audit_log.py) | `test_ten_denied_calls_are_ten_log_lines_with_the_user` fails |
@@ -45,6 +46,11 @@ count is used only when it is higher than the gateway's.
 forward the original. It builds a new one from the parts it understood. Tool
 arguments are read, cleaned, authorized and written out again.
 
+**Public attack tools have been run at it.** They, and a comparison with two
+Markdown parsers, found eight ways out that the tests had missed. Those are fixed.
+[`../red-team/`](../red-team/) has each one as a test, next to the ones that were
+accepted and why.
+
 **Prompt injection is logged, not blocked.** The gateway notes text that looks
 like an attack, and whether it came from the user or from a tool's result. The
 [detections](../detections/) turn that into alerts. No decision here depends on it, because a pattern that misses says nothing. The tool
@@ -60,7 +66,7 @@ and nothing to install except pytest.
 python ai-security/gateway/demo.py
 
 # 2. Run the tests.
-python -m pytest ai-security/gateway -q     # 220 tests
+python -m pytest ai-security/gateway -q     # 306 tests
 ```
 
 The demo uses a stub in place of a model. The stub is the worst model there is:
@@ -106,16 +112,20 @@ I have not run these services against this code.
 - Patterns find what has a shape. A name, a street address, a password in a
   sentence, or an address written as "carol at example dot com" goes through.
   So does anything encoded, or split across two messages.
-- A link is removed only if it is written as one. The chat page should also
-  refuse to load outside images.
+- The link filter was compared with two Markdown parsers. A page with another
+  parser may see a link where they do not, so the page should also refuse to load
+  outside images.
+- HTML in an answer is passed on as text. The page has to show it as text.
+- A tool argument is one plain value. A tool that takes a list needs a change to
+  the gate.
 - Tokens are estimated at four bytes each. Text in some languages uses more.
 - It sees the calls the model proposes. An app that runs a tool some other way
   goes around it, so the system behind each tool must check the user too.
 - There is no approval page. `Approvals.grant` is what one would call.
 - Someone with no token is refused and logged, but not slowed down. That belongs
   in front of this.
-- It has been run with the stub and with the OpenAI Python client in front of
-  it, not with a production model.
+- It has been run with the stub, with the OpenAI Python client in front of it and
+  with a small open model behind it. It has not been run with a production model.
 
 Built with an AI coding assistant. The commands above are how to check the
 result without taking anyone's word for it.

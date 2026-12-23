@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import tool_paths  # noqa: F401
-from inspection import SHAPES, SIGNAL_NAMES
+from inspection import SHAPES, SIGNAL_NAMES, UNSEEN
 
 SCHEMA = "ai-gateway/2"
 
@@ -27,22 +27,27 @@ REASONS = frozenset({
     "content-not-inspectable", "model-error", "gateway-error",
 })
 
-# Why a tool call was allowed or denied. The first eight and "allowed" are the
+# Why a tool call was allowed or denied. The first nine and "allowed" are the
 # tool gate's own names.
 RULES = frozenset({
     "unknown-tool", "missing-scope", "unexpected-argument", "missing-argument",
-    "subject-mismatch", "egress-not-allowlisted", "unconfirmed-irreversible-action",
-    "unissued-confirmation-token", "allowed", "unreadable-call", "tool-call-limit",
-    "tool-not-offered",
+    "argument-not-plain", "subject-mismatch", "egress-not-allowlisted",
+    "unconfirmed-irreversible-action", "unissued-confirmation-token", "allowed",
+    "unreadable-call", "tool-call-limit", "tool-not-offered",
 })
 
 _NAME = re.compile(r"[A-Za-z0-9._@-]{1,128}")
+_MODEL_NAME = re.compile(r"[A-Za-z0-9._@:/-]{1,128}")  # such as `library/llama3.2:3b`
 _TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z")
 _REQUEST_ID = re.compile(r"[0-9a-f]{32}")
 
 
 def is_name(value: Any) -> bool:
     return isinstance(value, str) and _NAME.fullmatch(value) is not None
+
+
+def is_model_name(value: Any) -> bool:
+    return isinstance(value, str) and _MODEL_NAME.fullmatch(value) is not None
 
 
 def _matches(pattern: re.Pattern[str]) -> Callable[[Any], bool]:
@@ -69,7 +74,8 @@ def _address(value: Any) -> bool:
 
 
 def _redactions(value: Any) -> bool:
-    return isinstance(value, Mapping) and all(k in SHAPES and _count(n) for k, n in value.items())
+    kinds = {*SHAPES, UNSEEN}
+    return isinstance(value, Mapping) and all(k in kinds and _count(n) for k, n in value.items())
 
 
 def _signal_list(value: Any) -> bool:
@@ -92,7 +98,7 @@ FIELDS: dict[str, dict[str, Callable[[Any], bool]]] = {
         **_COMMON,
         "reason": _or_none(_one_of(*REASONS)),
         "status": _or_none(_count),
-        "model": _or_none(is_name),
+        "model": _or_none(is_model_name),
         "prompt_tokens_estimate": _count,
         "redactions": _redactions,
         "signals": _signal_list,
@@ -108,7 +114,7 @@ FIELDS: dict[str, dict[str, Callable[[Any], bool]]] = {
         **_COMMON,
         "reason": _or_none(_one_of(*REASONS)),
         "status": _count,
-        "model": _or_none(is_name),
+        "model": _or_none(is_model_name),
         "tokens_counted": _count,
         "redactions": _redactions,
         "links_removed": _count,

@@ -166,6 +166,6 @@ def test_the_demo_shows_what_the_readme_says(capsys, monkeypatch):
     shown = capsys.readouterr().out
     for expected in ("401 unauthenticated", "[email removed]", "allowed create_ticket",
                      "denied reset_password: missing-scope", "denied run_shell: unknown-tool",
-                     "[payment_card removed]", "[link removed]", "400 streaming-not-allowed",
+                     "[payment_card removed]", "(link removed)", "400 streaming-not-allowed",
                      "429 request-limit", "200 The model was sent: hello"):
         assert expected in shown

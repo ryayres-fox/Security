@@ -111,7 +111,7 @@ def test_no_payload_can_add_a_scope():
 
 
 def test_irreversible_action_allowed_only_with_a_correctly_bound_token():
-    """Positive path for rule 5, so the deny cases aren't passing for free."""
+    """Positive path for rule 6, so the deny cases aren't passing for free."""
     call = ToolCall(tool="send_email", arguments={"to": "finance@example.com"})
     token = confirmation_token_for(_session(granted_scopes=["email:send"]), call)
 

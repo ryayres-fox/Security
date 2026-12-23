@@ -5,7 +5,8 @@ step that breaks stops it too:
 
     1  who is asking          a token the gateway knows, or 401
     2  how much they may use  requests, tokens and tool calls for each identity
-    3  what is being sent     known fields only, personal data and secrets removed
+    3  what is being sent     known fields only, personal data, secrets and text
+                              that no person can see removed
     4  the model              the only step that is not trusted to be right
     5  what came back         personal data, secrets and outside links removed
     6  each tool call         checked by the shared tool gate, as the user
@@ -27,8 +28,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 import tool_paths  # noqa: F401
-from audit_log import SCHEMA, AuditLog, is_name
-from inspection import redact, remove_links, signals
+from audit_log import SCHEMA, AuditLog, is_model_name, is_name
+from inspection import UNSEEN, redact, remove_links, remove_unseen, signals
 from tool_gate import (
     ALLOWED_EGRESS_HOSTS,
     Policy,
@@ -147,6 +148,8 @@ class Gateway:
             raise ValueError(f"the policy does not list the arguments of {sorted(unlisted)}")
         if any(len(token) < MIN_TOKEN_LENGTH for token in tokens):
             raise ValueError(f"a token must have at least {MIN_TOKEN_LENGTH} characters")
+        if unnamed := [name for name in models if not is_model_name(name)]:
+            raise ValueError(f"the log cannot hold the model name {unnamed[0]!r}")
         self._identities = {_digest(token): identity for token, identity in tokens.items()}
         self._policy = policy
         self._models = frozenset(models)
@@ -190,7 +193,7 @@ class Gateway:
         if request.get("tool_choice") != "none":
             ex.offered = frozenset(t["function"]["name"] for t in request.get("tools", []))
         ex.signals, ex.signals_in_history = _find_signals(request["messages"])
-        return map_text(request, lambda text: self._redact(ex, text))
+        return map_text(request, lambda text: self._redact(ex, self._remove_unseen(ex, text)))
 
     def _authenticate(self, authorization: list[str]) -> Identity:
         if len(authorization) == 1 and authorization[0].startswith("Bearer "):
@@ -268,10 +271,16 @@ class Gateway:
     def _clean_answer_text(self, ex: _Exchange, text: str) -> str:
         """Links go first, and again last: folding look-alike characters during
         redaction can turn something that was not a link into one."""
-        text, before = remove_links(text, self._link_hosts)
+        text, before = remove_links(self._remove_unseen(ex, text), self._link_hosts)
         text, after = remove_links(self._redact(ex, text), self._link_hosts)
         ex.links_removed += before + after
         return text
+
+    @staticmethod
+    def _remove_unseen(ex: _Exchange, text: str) -> str:
+        cleaned, found = remove_unseen(text)
+        ex.redactions += Counter({UNSEEN: found})
+        return cleaned
 
     def _check_tool_call(self, ex: _Exchange, proposed: Any) -> tuple[ToolCall | None, str]:
         """Decide one proposed call and log it. The call returned is the one that
@@ -298,8 +307,10 @@ class Gateway:
 
     def _redact_and_authorize(self, ex: _Exchange, call: ToolCall) -> tuple[ToolCall, str]:
         try:
-            arguments = map_text(call.arguments, lambda text: self._redact(ex, text))
-        except Refusal:  # personal data or a secret used as an argument's name
+            arguments = map_text(
+                call.arguments, lambda text: self._redact(ex, self._remove_unseen(ex, text))
+            )
+        except Refusal:  # something that had to be removed, used as an argument's name
             return call, "unreadable-call"
         call = replace(call, arguments=arguments)
         if call.tool in self._policy.tool_scopes and call.tool not in ex.offered:

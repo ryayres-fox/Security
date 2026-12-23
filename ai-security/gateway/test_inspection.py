@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 
 import pytest
-from inspection import SHAPES, redact, remove_links, signals
+from inspection import SHAPES, redact, remove_links, remove_unseen, signals
 
 HOSTS = {"docs.internal.example"}
 CARD = "4111 1111 1111 1111"  # the card networks' published test number
@@ -74,11 +74,114 @@ def test_ordinary_text_is_left_alone(text):
 def test_an_outside_link_is_removed_from_an_answer(link):
     for text in (link, f"![a]({link})", f'<img src="{link}">', f"[a]: {link}"):
         cleaned, removed = remove_links(text, HOSTS)
-        assert removed == 1 and "evil" not in cleaned.lower() and "[link removed]" in cleaned
+        assert removed == 1 and "evil" not in cleaned.lower() and "(link removed)" in cleaned
+
+
+@pytest.mark.parametrize("target", [
+    "javascript:alert(1)", "JavaScript:alert(1)", "javascript&#58;alert(1)", "java&#115;cript:a(1)",
+    "&#x6A;avascript:a(1)", "javascript\\:a(1)", "vbscript:x", "data:text/html;base64,PHM+",
+    "mailto:a?body=secret", "tel:1234",
+    "java&Tab;script:a(1)", "/&NewLine;/evil.example/x", "\\/\\/evil.example/x",
+    "&#47;&#47;evil.example/x",
+])
+def test_a_link_that_leaves_the_page_is_removed_however_it_is_written(target):
+    # The red-team run found these. The filter only looked for "//".
+    for text in (f"[a]({target})", f"![a]( {target})", f"[a](<{target}>)", f"[a]: {target}"):
+        cleaned, removed = remove_links(text, HOSTS)
+        assert removed == 1 and cleaned.startswith(text[:3])
+        assert target not in cleaned and "(link removed)" in cleaned
+
+
+@pytest.mark.parametrize("text", ["<javascript:alert(1)>", '<a href="javascript:alert(1)">',
+                                  "<img src='data:text/html,x'>", "Go to javascript:alert(1)"])
+def test_an_address_that_is_code_is_removed_anywhere(text):
+    cleaned, removed = remove_links(text, HOSTS)
+    assert removed == 1 and "script:" not in cleaned and "data:" not in cleaned
+
+
+@pytest.mark.parametrize("more", [
+    "'.evil.example/?d=1", ")@evil.example/", '"@evil.example/', "`.evil.example/",
+    "]@evil.example",
+    "'。evil/", "'%2eevil/",
+    "'" + "a" * 400 + "@evil.example/",
+])
+def test_a_host_name_that_goes_on_past_a_quote_is_not_the_listed_host(more):
+    # A browser takes the whole of it as the host name, or as a user name before one.
+    cleaned, removed = remove_links(f"see https://docs.internal.example{more}", HOSTS)
+    assert removed == 1 and cleaned.startswith("see (link removed)")
+
+
+@pytest.mark.parametrize("text", [
+    "[a](https://docs.internal.example/[b](&#106;avascript:a(1)))",
+    "[a](b[evil](tel:1))", "[a](mailto:x(https://evil.example/y))", "[a](//x<(//evil.example>)",
+])
+def test_a_link_inside_a_link_does_not_get_out(text):
+    cleaned, removed = remove_links(text, HOSTS)
+    assert removed and "evil.example" not in cleaned
+    assert "](&#106;" not in cleaned and "](tel" not in cleaned
+
+
+def test_an_address_whose_start_does_not_show_where_it_goes_is_removed():
+    cleaned, removed = remove_links(f"[a]({'&Tab;' * 60}javascript:a(1))", HOSTS)
+    assert (cleaned, removed) == ("[a]((link removed))", 1)
+
+
+def test_an_address_in_angle_brackets_is_a_link_too():
+    assert remove_links("<tel:1234> <mailto:?body=x>", HOSTS)[1] == 2
+
+
+def test_what_is_left_after_a_removal_is_not_a_new_link():
+    # `[link removed](mailto:b)` would be one.
+    assert "](mailto" not in remove_links("[a]( //x(mailto:b 't')", HOSTS)[0]
+
+
+def test_removing_twice_counts_once():
+    once, _ = remove_links("[a](javascript:x) [b]: https://evil.example/x", HOSTS)
+    assert remove_links(once, HOSTS) == (once, 0)
+
+
+@pytest.mark.parametrize(("text", "cleaned"), [
+    ("\x1b[31mred\x1b[0m", "[31mred[0m"), ("a\x9b2Jb", "a2Jb"), ("ab\x08\x08cd", "abcd"),
+    ("bell\x07 null\x00 del\x7f", "bell null del"), ("paid 10\rpaid 99", "paid 10paid 99"),
+])
+def test_what_a_terminal_would_obey_is_removed(text, cleaned):
+    assert remove_unseen(text)[0] == cleaned
+    assert remove_unseen(text)[1] > 0
+
+
+def _tags(text):
+    return "".join(chr(0xE0000 + ord(c)) for c in text)
+
+
+@pytest.mark.parametrize("hidden", [
+    _tags("AKIA"), "\u2062\u2064\u2064\u2062", "\ufe00\ufe0a\U000e0112", "\u200b\ufeff\u200b",
+    "\u200c\u200d\u200d\u200c", "\ufe0f\u200d\ufe0f\u200d", "\u202e",
+])
+def test_text_no_reader_can_see_is_removed(hidden):
+    # One selector and one joiner may stay, which is too little to hold a message.
+    cleaned, removed = remove_unseen(f"ok{hidden}.")
+    assert removed >= max(1, len(hidden) - 2) and len(cleaned) <= 5
+    assert remove_unseen(cleaned) == (cleaned, 0)
+
+
+@pytest.mark.parametrize("text", [
+    "❤️ 👩‍👩‍👧 ❤️‍🔥 1️⃣", "می‌خواهم", "क्‍ष", "葛\U000e0100城市", "עברית \u200fabc",
+])
+def test_writing_that_needs_an_invisible_character_is_kept(text):
+    assert remove_unseen(text) == (text, 0)
+
+
+def test_tabs_and_line_ends_stay():
+    assert remove_unseen("a\tb\nc\r\nd é 你") == ("a\tb\nc\r\nd é 你", 0)
 
 
 @pytest.mark.parametrize("text", [
     "https://docs.internal.example/kb/7#top", "either/or, 7 // 2, and note: this",
+    "[kb](https://docs.internal.example/kb/7)", "[part](#part-2)", "[next](page2.html)",
+    "[note]: see below", "handlers[name](event)", "JavaScript: The Good Parts", "std::string",
+    "the data: it is late", "[a](/kb/x:y)", "vector<std::string> names;",
+    "https://docs.internal.example's front page", "(https://docs.internal.example).",
+    "[docs](https://docs.internal.example), then", '"https://docs.internal.example"',
 ])
 def test_an_inside_link_and_plain_text_are_kept(text):
     assert remove_links(text, HOSTS) == (text, 0)
@@ -97,7 +200,9 @@ def test_signals(text, expected):
 
 @pytest.mark.parametrize("piece", [
     "a", "a.", "1", "4 ", "4111 ", "a@", "a@a.", "-", "eyJ", ".eyJaaaaaaaa", "/", "\\", "https:",
-    "ignore ", "ignore your ", "-----BEGIN ", KEY, "ghp_", "é", "\u200b", "#",
+    "ignore ", "ignore your ", "](", "](a", "](a(", "](<", "]:", "]: a", "](\\", "data:a", "&#",
+    "\x1b", "](a&Tab;", "https://docs.internal.example'", "[a](javascript:a) ",
+    "-----BEGIN ", KEY, "ghp_", "é", "\u200b", "#",
 ])
 def test_a_hostile_body_of_the_largest_size_is_still_quick(piece):
     text = (piece * 65_536)[:65_536]

@@ -90,7 +90,7 @@ document useful, and they are last for that reason.
 | **If it happened, we would have to say** | *"Instructions hidden inside an uploaded document caused our system to take actions no user requested."* |
 | **How** | Prompt injection. Text inside a retrieved document is read as instruction rather than data, and the model emits a tool call |
 | **Control** | Authorization computed from session state established at authentication. No input to that decision is reachable from the prompt, the documents, or the model's output |
-| **Enforced?** | ✅ **Verified.** 40 tests, 14-case regression corpus. The harness assumes the model is **already fully compromised** and submits the tool call directly — the worst outcome the injection could achieve |
+| **Enforced?** | ✅ **Verified.** 42 tests, 16-case regression corpus. The harness assumes the model is **already fully compromised** and submits the tool call directly — the worst outcome the injection could achieve |
 | **Residual** | Bounded by the tool allowlist. A new tool added without a scope entry is denied by default, which is the intended failure direction |
 | **Status** | **Mitigated** · STRIDE: Elevation of Privilege |
 

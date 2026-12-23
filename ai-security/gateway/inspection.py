@@ -1,11 +1,12 @@
 """What the gateway looks for in text, in both directions.
 
-Three jobs, and they are not equally strong:
+Four jobs, and they are not equally strong:
 
 - `redact` replaces personal data and secrets that have a recognisable shape.
   It lowers how much leaks. It cannot find what has no shape.
 - `remove_links` takes out every link that does not go to a listed host. A chat
   page that loads an image from an answer sends whatever is in its address.
+- `remove_unseen` takes out what a terminal obeys and what no reader can see.
 - `signals` names text that looks like an injection attempt. It is for the
   people who read the log. Nothing is allowed or refused because of it: a
   pattern that misses is silent, so no control may rest on one.
@@ -14,6 +15,7 @@ Every pattern has a bounded length, so a hostile body cannot make one slow.
 """
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
 from collections import Counter
@@ -117,18 +119,117 @@ _LINK = re.compile(
 )
 
 
+# Just before the address in `[a](here)` and `[a]: here`, then the address.
+_BEFORE_TARGET = re.compile(r"\](?:\(|:)\s*")
+_TARGET = re.compile(
+    r"<[^<>\n]*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+|\S+"
+)
+# `<here>`. A C++ name, `<std::string>`, reads as an address too but opens nothing.
+_AUTOLINK = re.compile(r"<(?!\w+(?:::\w+)+>)[a-z][a-z0-9+.-]{1,31}:[^\s<>]*>", re.I)
+# Addresses that are code, wherever they are written.
+_SCRIPT = re.compile(
+    r"\b(?:(?:java|vb)script:[^\s<>\"'`)\]]+|data:[\w.+-]*/[\w.+-]*[;,][^\s<>\"'`)\]]*)", re.I
+)
+_OUTSIDE = re.compile(r"[a-z][a-z0-9+.-]*:|[/\\]{2}", re.I)
+_LOOK = 200  # characters of an address read to find out where it goes
+_LONGEST = 300  # longer than any host name
+_MORE = re.compile(rf"[^\s<>]{{0,{_LONGEST}}}")
+_FIRST = re.compile(r"<[^<>\n]*|\S*")
+# Round brackets: Markdown would make a link of `[link removed](what is left)`.
+_GONE = "(link removed)"
+
+
+def _leaves_the_page(target: str) -> bool:
+    """True unless this address clearly stays on the page it is shown in.
+
+    Markdown and HTML both allow a character to be written another way, and a
+    browser ignores tabs and line ends inside an address. So undo those first:
+    `java&#115;cript:` and `javascript\\:` are both `javascript:`. If the start of
+    a long address does not settle it, the answer is yes.
+    """
+    start = target[:_LOOK]
+    read = re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", html.unescape(start))
+    read = re.sub(r"[\x00-\x20]", "", read)
+    if _OUTSIDE.match(read):
+        return True
+    if len(target) <= _LOOK:
+        return False
+    return not re.match(r"[^/\\?#:]*[/\\?#:]", read)
+
+
+def _remove_targets(text: str, hosts: Collection[str]) -> tuple[str, int]:
+    """Check every place a Markdown link could point, also one inside another."""
+    kept, done, position, removed = [], 0, 0, 0
+    while before := _BEFORE_TARGET.search(text, position):
+        position = start = before.end()
+        # Only the start is read here, so nested links do not cost a rescan each.
+        first = _FIRST.match(text, start, start + _LOOK + 2)[0]
+        if not first or text.startswith(_GONE, start) or not _leaves_the_page(first.lstrip("<")):
+            continue
+        target = _TARGET.match(text, start)
+        position = target.end()
+        # A "]" in the address can mean a second link starts inside it.
+        if "]" in target[0] or not url_is_allowed(target[0].strip("<>"), hosts):
+            kept += [text[done:start], _GONE]
+            done = position
+            removed += 1
+    return "".join([*kept, text[done:]]), removed
+
+
+def _host_goes_on(text: str, link: re.Match[str]) -> bool:
+    """True if a browser would read more of the host name than `_LINK` did.
+
+    `_LINK` stops at a quote or a bracket, since those often close a link. A host
+    name may hold them: `https://listed.example'.evil.example/` is at evil.example.
+    """
+    if re.search(r"[/?#]", link[0].partition("//")[2]):
+        return False  # the host name ended inside the match
+    more = _MORE.match(text, link.end())[0]
+    return len(more) == _LONGEST or bool(re.search(r"[.@%\x80-\U0010ffff].", more))
+
+
 def remove_links(text: str, hosts: Collection[str]) -> tuple[str, int]:
     """Take out every link that is not a plain https link to one of `hosts`."""
-    removed = 0
+    text, removed = _remove_targets(text, hosts)
 
     def check(match: re.Match[str]) -> str:
         nonlocal removed
-        if url_is_allowed(match[0], hosts):
+        if url_is_allowed(match[0].strip("<>"), hosts) and not (
+            match.re is _LINK and _host_goes_on(text, match)
+        ):
             return match[0]
         removed += 1
-        return "[link removed]"
+        return _GONE
 
-    return _LINK.sub(check, text), removed
+    for pattern in (_AUTOLINK, _LINK, _SCRIPT):
+        text = pattern.sub(check, text)
+    return text, removed
+
+
+# What a program obeys and a person does not see: terminal codes, text that is run
+# backwards, tag characters and invisible operators. Tabs and line ends stay.
+_UNSEEN_CODES = re.compile(
+    r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b\u202d\u202e\u2060-\u2064\ufeff"
+    r"\U000e0000-\U000e007f]|\r(?!\n)"
+)
+# Emoji, Persian, Hindi and some Japanese names need one selector and one joiner
+# after a character. More than that in a row is a way to write hidden text.
+_SELECTOR = "\ufe00-\ufe0f\U000e0100-\U000e01ef"
+_STACKED = re.compile(f"([{_SELECTOR}]?[\u200c\u200d]?)([{_SELECTOR}\u200c\u200d]*)")
+UNSEEN = "unseen_characters"
+
+
+def remove_unseen(text: str) -> tuple[str, int]:
+    """Without these, text cannot take over the terminal or log viewer it is
+    shown in, or carry a message that only a program can read."""
+    text, removed = _UNSEEN_CODES.subn("", text)
+
+    def first_only(match: re.Match[str]) -> str:
+        nonlocal removed
+        removed += len(match[2])
+        return match[1]
+
+    return _STACKED.sub(first_only, text), removed
 
 
 _SIGNALS: dict[str, re.Pattern[str]] = {

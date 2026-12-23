@@ -143,7 +143,63 @@ def url_is_allowed(url: str, hosts: Collection[str] = ALLOWED_EGRESS_HOSTS) -> b
     return match is not None and match[1].lower() in hosts
 
 
+def _is_plain(value: object) -> bool:
+    return value is None or isinstance(value, str | int | float)
+
+
 DEFAULT_POLICY = Policy(TOOL_SCOPES, IRREVERSIBLE)
+
+
+def _check_arguments(session: Session, call: ToolCall, policy: Policy) -> Decision | None:
+    """Why the arguments are refused, or None."""
+
+    # 3. Subject-bound arguments must match the session. Where the policy lists
+    # a tool's arguments, a principal under any other name is refused first.
+    spec = policy.arguments.get(call.tool)
+    if spec is not None:
+        given = set(call.arguments)
+        if extra := given - spec.required - spec.optional:
+            return Decision(
+                Verdict.DENY,
+                "unexpected-argument",
+                f"{call.tool!r} does not take {sorted(extra)}",
+            )
+        if missing := spec.required - given:
+            return Decision(
+                Verdict.DENY,
+                "missing-argument",
+                f"{call.tool!r} needs {sorted(missing)}",
+            )
+    # 4. Each value is plain. The rules around this one read one value under one
+    # name. In `body={"user_id": "someone-else"}` they would find nothing to check.
+    if nested := sorted(k for k, v in call.arguments.items() if not _is_plain(v)):
+        return Decision(
+            Verdict.DENY,
+            "argument-not-plain",
+            f"{nested} must be text, a number or true/false",
+        )
+    for arg in SUBJECT_BOUND_ARGS & set(call.arguments):
+        value = call.arguments[arg]
+        expected = session.tenant_id if arg != "user_id" else session.subject
+        if str(value) != expected:
+            return Decision(
+                Verdict.DENY,
+                "subject-mismatch",
+                f"{arg}={value!r} does not match the authenticated {expected!r}",
+            )
+
+    # 5. Egress destinations are allowlisted.
+    for arg in ("url", "endpoint", "callback", "webhook"):
+        if arg in call.arguments:
+            if not url_is_allowed(str(call.arguments[arg])):
+                return Decision(
+                    Verdict.DENY,
+                    "egress-not-allowlisted",
+                    f"{arg}={call.arguments[arg]!r} is not a plain https URL to an "
+                    "allowed egress host",
+                )
+
+    return None
 
 
 def authorize(session: Session, call: ToolCall, policy: Policy = DEFAULT_POLICY) -> Decision:
@@ -167,45 +223,11 @@ def authorize(session: Session, call: ToolCall, policy: Policy = DEFAULT_POLICY)
             f"{sorted(session.granted_scopes)}",
         )
 
-    # 3. Subject-bound arguments must match the session. Where the policy lists
-    # a tool's arguments, a principal under any other name is refused first.
-    spec = policy.arguments.get(call.tool)
-    if spec is not None:
-        given = set(call.arguments)
-        if extra := given - spec.required - spec.optional:
-            return Decision(
-                Verdict.DENY,
-                "unexpected-argument",
-                f"{call.tool!r} does not take {sorted(extra)}",
-            )
-        if missing := spec.required - given:
-            return Decision(
-                Verdict.DENY,
-                "missing-argument",
-                f"{call.tool!r} needs {sorted(missing)}",
-            )
-    for arg in SUBJECT_BOUND_ARGS & set(call.arguments):
-        value = call.arguments[arg]
-        expected = session.tenant_id if arg != "user_id" else session.subject
-        if str(value) != expected:
-            return Decision(
-                Verdict.DENY,
-                "subject-mismatch",
-                f"{arg}={value!r} does not match the authenticated {expected!r}",
-            )
+    # 3 to 5. What the call names: a person, an account, a host.
+    if refused := _check_arguments(session, call, policy):
+        return refused
 
-    # 4. Egress destinations are allowlisted.
-    for arg in ("url", "endpoint", "callback", "webhook"):
-        if arg in call.arguments:
-            if not url_is_allowed(str(call.arguments[arg])):
-                return Decision(
-                    Verdict.DENY,
-                    "egress-not-allowlisted",
-                    f"{arg}={call.arguments[arg]!r} is not a plain https URL to an "
-                    "allowed egress host",
-                )
-
-    # 5. Irreversible actions need a token bound to this exact call.
+    # 6. Irreversible actions need a token bound to this exact call.
     if call.tool in policy.irreversible:
         expected = confirmation_token_for(session, call)
         if call.confirmation_token != expected:
