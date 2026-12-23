@@ -10,8 +10,8 @@ network-security degree, a master's in cybersecurity and an MBA into two decades
 defending production systems: state government, payments, manufacturing OT, and regulated SaaS. The
 work spans cloud infrastructure security, compliance engineering and AI security.
 
-This repository is where I show *how* I work rather than just assert it: reference implementations,
-working tooling, and the home-lab environment I use to test things I can't test anywhere else.
+This repository shows how I work: reference implementations, working tooling, and the home lab where I
+test things I can't test anywhere else.
 
 **Everything here is written from public standards and runs against synthetic targets.** Nothing in
 this repository is derived from, copied from, or descriptive of any employer's environment.
@@ -20,22 +20,39 @@ this repository is derived from, copied from, or descriptive of any employer's e
 
 ## Start here
 
-Pick the lane that fits why you're here:
+**Hiring, and have five minutes?** Start with [`ai-security/`](ai-security/). Its demos need Python 3.11
+or later and nothing else: no key, no account and no network.
 
-- **Evaluating my work** → the [reference architecture](reference-architecture/), the
-  [findings normalizer](findings-normalizer/), and the generated
-  [control coverage](docs/control-coverage.md).
-- **Learning security, any budget** → [stepping stones](docs/stepping-stones.md) (a degree-free
-  learning path with at-home labs), [scanning without a commercial platform](docs/without-a-commercial-platform.md),
-  and the [home lab](homelab/).
-- **Here for the how, not the what** → [the method](docs/silent-failure-patterns.md)
-  (*"could this check have failed?"*) and the [threat model](docs/threat-model.md) written for
-  non-specialists.
-- **Adopting a piece** → [scanner strategy](docs/scanner-strategy.md) and
+```bash
+git clone https://github.com/ryayres-fox/Security.git && cd Security
+python3 ai-security/gateway/demo.py    # an AI gateway, and what it does with good and bad requests
+python3 ai-security/mcp/attacks.py     # 11 attacks on a weak MCP server, then on a hardened one
+
+pip install pytest                     # in a virtual environment
+python3 -m pytest ai-security -q       # the tests behind both, and the rest of the folder
+```
+
+Then open the piece closest to the role:
+
+| If the role covers | Open | Look for |
+| --- | --- | --- |
+| Approving AI use cases | [Help-desk agent assessment](ai-security/assessment/examples/helpdesk-agent/assessment.md) | A decision to restrict, and the seven things that would change it |
+| Guardrails for AI apps | [AI gateway](ai-security/gateway/) | Each control, and the test that fails without it |
+| Agents and MCP | [MCP server security](ai-security/mcp/) | The threat model, and what each attack gets |
+| AI red teaming | [Red-team loop](ai-security/red-team/) | What got out, what was accepted and why, and where the tools were wrong |
+| Detection and response | [AI misuse detections](ai-security/detections/) | KQL and Sigma that CI runs in real engines, with a playbook for each |
+| Cloud and compliance | [Reference architecture](reference-architecture/) | Terraform next to the NIST SP 800-53 controls it enforces, and the [coverage report](docs/control-coverage.md) |
+| AppSec and vulnerability management | [Findings normalizer](findings-normalizer/) | Seven scanners' output in one record, and a gate on it |
+
+Here for something else:
+
+- **Learning security, on any budget:** [stepping stones](docs/stepping-stones.md) is a degree-free path
+  with at-home labs. Then the [study guides](docs/study/), the [home lab](homelab/), and
+  [scanning without a commercial platform](docs/without-a-commercial-platform.md).
+- **Interested in the method:** [silent-failure patterns](docs/silent-failure-patterns.md) (*"could this
+  check have failed?"*) and the [threat model](docs/threat-model.md), written for non-specialists.
+- **Adopting a piece:** [scanner strategy](docs/scanner-strategy.md) and
   [operating the scan flow](docs/operating-the-scan-flow.md).
-
-New to security engineering entirely? Start with [stepping stones](docs/stepping-stones.md) — it's
-the map for everything else here.
 
 ---
 
@@ -43,40 +60,30 @@ the map for everything else here.
 
 | | |
 | --- | --- |
+| **[`ai-security/`](ai-security/)** | Controls for AI apps and agents, the alerts on them, and the attacks run at them. Also the assessment kit that decides which a use case needs |
 | **[`reference-architecture/`](reference-architecture/)** | A FedRAMP Moderate–aligned AWS security foundation as Terraform modules, with controls mapped to NIST SP 800-53 Rev 5 |
 | **[`findings-normalizer/`](findings-normalizer/)** | A Python tool that ingests seven scanners and normalizes them into one system of record with stable identity, history, ownership and dedupe |
-| **[`ai-security/`](ai-security/)** | An AI use-case assessment kit with a worked example, an AI gateway that fails closed, alerts on its log in KQL and Sigma, multi-tenant isolation in an embedding store, a tool-authorization gate with a prompt-injection regression corpus, an MCP server written weak and hardened with the attacks that tell them apart, and public red-team tools run at the gateway, with each attack that got out kept as a test |
 | **[`policies/`](policies/)** | Custom Checkov policies, and the tests that prove they load *and* fire |
 | **[`semgrep/`](semgrep/)** | Custom SAST rules, with the same load-and-fire proof plus a false-positive gate |
-| **[`tools/`](tools/)** | The control-coverage folder and the repo-hygiene gate |
+| **[`tools/`](tools/)** | The control-coverage generator, the repo-hygiene gate, and the script that sets this repository's branch protection |
 | **[`homelab/`](homelab/)** | A costed, sequenced NSM build — purchase order, reversible deployment, and a pre-purchase maintenance assessment. Written to be adopted |
 | **[`lab-journal/`](lab-journal/)** | The virtual version, built in public: a dated build-and-test journal of a logging gateway, a Malcolm sensor on a mirror of every lab segment, and a RAG app as the target. Failures stay in |
 | **[`docs/`](docs/)** | The written guidance — grouped by purpose in [Documentation](#documentation) below |
 
-**A companion repository.** [`ryayres-fox/squawk`](https://github.com/ryayres-fox/squawk) is the
-argument in [`findings-normalizer/`](findings-normalizer/) taken as far as it goes and made into a
-tool somebody runs: a local, single-user, read-only orchestrator for eight open-source scanners
-across six scopes — a repository, a directory, a container image, a live URL, the analysis host
-itself, and an AWS account. Standard library only, Python 3.9, no database and no service to run.
-
-It is built on one rule — **a scanner that did not run must never look like a scanner that found
-nothing** — and the rule is enforced rather than asserted. Every stage publishes what it *examined*,
-not only what it found, in the unit that tool works in; a zero over an empty denominator is reported
-as a gap and raises an alarm; and a correlation whose member scanner was silent says which leg it
-could not read instead of quietly not firing. Seventeen invariants, each naming the test that fails
-when it is broken, across 1,687 tests. It emits SARIF 2.1.0, where an unread stage arrives as an
-unsuccessful invocation carrying its denominator.
-
-Validated against the container lab it ships: 179 findings across 569 URLs on OWASP Juice Shop,
-including SQL injection on two routes. Released as one file — `python3 squawk.pyz` on a machine that
-can install nothing.
+**A companion repository.** [`ryayres-fox/squawk`](https://github.com/ryayres-fox/squawk) takes the
+argument in [`findings-normalizer/`](findings-normalizer/) and makes a tool of it: a local, single-user
+program that runs open-source scanners at a repository, a directory, a container image or a live
+target. It is built on one rule: a scanner that did not run must never look like a scanner that found
+nothing. Every stage reports what it examined as well as what it found, and a zero over nothing is
+shown as a gap. Its charter has seventeen invariants, and each names the test that fails when it is
+broken. It is released as one file, `squawk.pyz`, and it writes SARIF 2.1.0.
 
 ### Run it
 
 ```bash
-pytest findings-normalizer/tests ai-security tools -q   # 886 tests, ~4 seconds
-pytest policies -q                                      # 11 more (needs checkov)
-pytest semgrep -q                                       # 16 more (needs semgrep)
+pytest findings-normalizer/tests ai-security tools -q   # needs pytest
+pytest policies -q                                      # needs checkov too
+pytest semgrep -q                                       # needs semgrep too
 python tools/control_coverage.py --check \
   --component .github/controls.yaml                     # every component declares its controls
 checkov -d reference-architecture/ --compact            # 0 failed, 10 skipped-with-reason
@@ -86,6 +93,36 @@ findings-normalize ingest --tool trivy --input samples/trivy.json
 findings-normalize report --format html --out report.html
 findings-normalize gate --fail-on critical,high         # exits 1
 ```
+
+---
+
+## AI security
+
+Most published AI-security guidance is about making the model behave: better instructions, a
+classifier on the input. That work has value, but it fails without a sign, and each result expires
+with the next model upgrade.
+
+The controls in [`ai-security/`](ai-security/) assume that the model has already been taken over by
+something it read. Then they ask what still holds. The answer is ordinary code between the model and
+anything that matters: a filter applied before a search is ranked, and a permission check that no
+prompt can reach.
+
+![AI security controls](docs/diagrams/ai-security.svg)
+
+| Step | Piece | What it does |
+| --- | --- | --- |
+| Decide | [Assessment kit](ai-security/assessment/) | Turns twelve answers about a use case into approve, monitor, restrict or block. Every control in its catalog names an owner, a test and the framework entries it answers |
+| Control | [Gateway](ai-security/gateway/) | Sits between an app and a model. It refuses the request if any of its own checks breaks |
+| Control | [Tool gate](ai-security/prompt-injection/), [tenant isolation](ai-security/tenant-isolation/) | Decide what a tool call may do, and whose documents a search may return |
+| Control | [MCP server](ai-security/mcp/) | One server written twice. The 11 attacks that work on the weak one get nothing from the hardened one |
+| Detect | [Detections](ai-security/detections/) | Five alerts on the gateway's log, tested in the engines that run them |
+| Attack | [Red-team loop](ai-security/red-team/) | Public tools run at the gateway. Each attack that got out was fixed or accepted, and is now a test |
+
+This is lab work. The companies and data are invented, and no production system has run it. The
+five newest pieces (the kit, the gateway, the MCP server, the detections and the red-team loop) were
+built with an AI coding assistant. Each README says so and gives the commands to check it. Two notes go with them: the
+[OWASP Agentic Skills Top 10](docs/agentic-skills-top-10.md) mapped to these controls, and
+[keeping a guardrail enforced on every session](docs/ai-baselines-across-sessions.md).
 
 ---
 
@@ -272,36 +309,6 @@ CI diffs the file against a fresh run, so a stale metric fails the build.
 
 ---
 
-## AI security
-
-The [`ai-security/`](ai-security/) directory takes a specific position: most published AI-security
-guidance is about *making the model behave*, and that is not a control. It fails exactly when it
-matters, it fails silently, and every result expires with the next model upgrade.
-
-The controls there assume the model is **already fully compromised** by content it retrieved, and
-ask what still holds. What still holds is deterministic code between the model and anything that
-matters — a retrieval predicate applied before ranking, and an authorization decision computed from
-session state that no prompt can reach.
-
-That stance maps cleanly onto the new [OWASP Agentic Skills Top 10](docs/agentic-skills-top-10.md)
-(AST10) — the risks in *what an agent's skills actually do* — with the tool-authorization gate
-answering over-privileged skills and the injection corpus answering untrusted external instructions.
-And the layer the lists skip — [keeping a guardrail enforced on every session](docs/ai-baselines-across-sessions.md),
-not just the one that set it up — is where a written policy becomes an enforced one.
-
-Deciding which controls a use case needs is its own job. The
-[assessment kit](ai-security/assessment/) turns twelve answers into approve, monitor, restrict or
-block, from a catalog where every control names an owner, a test and the framework entries it
-answers. The [gateway](ai-security/gateway/) puts several of those controls in one place, between
-an app and its model, and refuses the request if any of them breaks. The
-[detections](ai-security/detections/) are the alerts on its log, tested in the engine that runs
-them, with a playbook for each. The [MCP server](ai-security/mcp/) is written twice, and 11 attacks
-that work on the weak one get nothing from the hardened one.
-
-![AI security controls](docs/diagrams/ai-security.svg)
-
----
-
 ## What needs a security review
 
 ![Review triage](docs/diagrams/review-triage.svg)
@@ -359,7 +366,7 @@ Modernising old work against the current revision is itself the point.
 
 ## Home lab
 
-Everything above is cloud and enterprise. This is the other half: a network I own end to end, where
+Most of the above is cloud and enterprise. This is the other half: a network I own end to end, where
 I test the things I can't test at work and keep the same rigor on a smaller blast radius.
 
 [`homelab/`](homelab/) is a designed, costed and sequenced NSM build — and it is written to be
@@ -413,19 +420,21 @@ findings. What the answer looks like in code is above, under
 - **Evidence is a by-product, not a project.** If producing it requires a person, it will be stale.
 - **The gate has to be fast or it gets routed around.** Under thirty minutes is a merge gate. Over an
   hour is a nightly job nobody reads.
-- **Documentation drift is a defect.** The tests here run the README's own commands, so a doc that
-  stops being true fails the build instead of being discovered by whoever clones the repo.
+- **Documentation drift is a defect.** The findings normalizer's tests run its README's commands, and CI
+  regenerates the metrics, the coverage report and the diagrams. A doc that stops being true there
+  fails the build.
 
 ---
 
 ## Documentation
 
-Every guide in [`docs/`](docs/), grouped by why you'd open it.
+The guides in [`docs/`](docs/), grouped by why you'd open them.
 
 ### Learn & adopt (written for others)
 
 - [Stepping stones](docs/stepping-stones.md) — a security learning path, degree-free, with four
   at-home labs and a learner's toolbench
+- [Study guides](docs/study/) — one mechanism each, at the level of real fields and API calls, with an exercise
 - [Virtual security lab](docs/virtual-lab.md) — an isolated VirtualBox lab (Kali + a vulnerable
   target) to practice against, host-only and snapshot-safe
 - [Scanning without a commercial platform](docs/without-a-commercial-platform.md) — open source vs
